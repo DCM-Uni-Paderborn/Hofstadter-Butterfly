@@ -11,7 +11,60 @@ def read(name):
         return list(csv.DictReader(fp))
 
 
+def check_rotation():
+    rows = read("rotation")
+    assert len(rows) == 3 * 8 * 50 + 20
+    grouped = {}
+    for r in rows:
+        key = r["sample"], r["observable"]
+        k = int(r["step"])
+        assert k not in grouped.setdefault(key, {})
+        grouped[key][k] = r
+        for j in range(3):
+            assert (
+                0
+                <= float(r[f"q25_{j}"])
+                <= float(r[f"median_{j}"])
+                <= float(r[f"q75_{j}"])
+            )
+            if j and r["observable"] != "centroid":
+                np.testing.assert_allclose(
+                    float(r[f"ratio_{j}"]),
+                    float(r[f"median_{j}"]) / float(r[f"median_{j - 1}"]),
+                )
+    for (sample, metric), g in grouped.items():
+        assert sorted(g) == list(range(1, 21 if sample == "disk" else 51))
+        assert (
+            sum(int(x["pairs"]) for x in g.values())
+            == {"primary50": 903, "common25": 861, "common50": 861, "disk": 210}[sample]
+        )
+    for metric, ref in {
+        "pz": [1.979, 1.110],
+        "centered": [1.595, 0.770],
+        "centered_count": [1.790, 0.845],
+        "centered_wide": [2.039, 1.172],
+        "centered_narrow": [1.500, 0.899],
+        "centered_below": [1.757, 0.691],
+    }.items():
+        g = grouped["primary50", metric]
+        np.testing.assert_allclose(
+            [float(g[k]["ratio_2"]) for k in (5, 25)], ref, rtol=0, atol=0.00051
+        )
+    g = grouped["primary50", "centered"]
+    assert all((float(r["ratio_2"]) > 1) == (k <= 16) for k, r in g.items())
+    ctrl = read("rotation_controls")
+    assert len(ctrl) == 12
+    for r in ctrl:
+        if r["selection"] == "all":
+            assert float(r["loo_min"]) <= float(r["ratio_2"]) <= float(r["loo_max"])
+        else:
+            assert int(r["pairs"]) == 11
+    assert len({r["midpoint_deg"] for r in ctrl if r["selection"] == "midpoints"}) == 1
+    print("All rotation bins, angular controls and amplitude ratios passed.")
+
+
 def main():
+    check_rotation()
     groups = inventory()
     sel = samples(groups)
     assert list(map(len, sel.values())) == [42, 43, 42]

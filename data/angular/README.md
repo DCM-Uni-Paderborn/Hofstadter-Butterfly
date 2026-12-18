@@ -10,6 +10,7 @@ python3 analysis/check_model.py
 python3 analysis/make_figures.py
 python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
+python3 analysis/graphene_rotation.py
 python3 analysis/graphene_check.py
 ```
 
@@ -37,6 +38,47 @@ disk series are in ../tb_reproduction. The isolated disk spectrum in
 See the [main guide](../../README.md) for the all-pairs Hamiltonian and
 the [model guide](../bellissard_local/README.md) for regenerating the control.
 The model uses all 3020 eigenvalues and units of nearest-neighbor hopping.
+
+## Rotation increments and the scaling test
+
+`analysis/graphene_rotation.py` generates `figures/graphene_rotation.pdf`
+(article) and `figures/graphene_rotation_checks.pdf` (Supplemental Material).
+Its two tables contain every plotted value and the sensitivity checks.
+Run it after graphene_distances.py. It reads no image pixels.
+
+- [rotation.csv](rotation.csv) uses one row per sample, observable and
+  positive integer rotation step. primary50 is the original 43-angle set.
+  common25 and common50 use the 42 angles in the six-series size test.
+  The disk sample is the 21 angles from 30 to 60 degrees. Steps are 0.6
+  degrees for DFT and 1.5 degrees for the disks. No reflected angles or
+  interpolation across missing angles enter the pairs. The 50 or 20 bins
+  contain exactly 903, 861 or 210 unordered pairs per observable.
+- For DFT the suffixes 0, 1, 2 denote 3.00, 2.55, 2.20 angstrom, respectively.
+  The distances in this table and rotation_controls.csv are **meV**, unlike
+  distances.csv. For the disks the suffixes mean d/a = 0.99, 0.98, 0.97.
+  Disk distances are in units of the intralayer nearest-neighbor hopping.
+  q25 and q75 are descriptive pair quantiles with linear interpolation,
+  not uncertainty estimates. Open symbols denote fewer than ten pairs.
+- pz and count use the original Fermi reference. centered and centered_count
+  translate each normalized, windowed spectrum to a common centroid before
+  computing distances. centered_wide, centered_narrow and centered_below
+  recompute both normalization and centroid over [-7,0], [-3,0] and
+  [-4,-0.2] eV. centroid reports the absolute shift of the first moment,
+  a lower bound on each uncentered distance, not an additive component.
+  full uses the ordered disk eigenvalues, without broadening.
+- ratio_1 and ratio_2 divide the corresponding median by the preceding
+  median at the same rotation, without fitting. A separation-dependent
+  amplitude multiplying one angular curve would give constant ratios.
+  The comparison of 3 and 15 degrees is descriptive. These examples do
+  not define an estimated transition angle or a universal scaling law.
+- [rotation_controls.csv](rotation_controls.csv) gives results for these
+  two increments on the primary50 set. all uses every available pair.
+  midpoints retains the same eleven mean twist angles at both increments.
+  Each entry lists those angles in degrees. paired_median is the median
+  of the individual pair ratios, unlike ratio_2. loo_min and loo_max bound
+  ratio_2 after deleting each one of the 43 angles and all its incident
+  pairs in turn from the full set. These are sensitivity ranges, not
+  independent-sample confidence intervals.
 
 ## Atomistic data
 
