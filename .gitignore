@@ -1,6 +1,13 @@
 build/
 tmp/
 output/
+figures/
+*.pdf
+*.tex
+*.bib
+*.bst
+*.cls
+*.sty
 *.aux
 *.bbl
 *.blg

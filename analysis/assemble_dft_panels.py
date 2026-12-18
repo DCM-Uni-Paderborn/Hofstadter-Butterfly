@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def assemble(only=None):
+    (ROOT / 'figures').mkdir(exist_ok=True)
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8,
                          'axes.labelsize': 8, 'axes.titlesize': 9,
                          'xtick.labelsize': 7, 'ytick.labelsize': 7,

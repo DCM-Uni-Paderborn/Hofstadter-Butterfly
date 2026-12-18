@@ -81,6 +81,7 @@ for letter, axis in zip(('a', 'b'), axes):
               ha='left', va='bottom', fontweight='bold')
     axis.spines[['top', 'right']].set_visible(False)
     axis.tick_params(direction='out')
+(root / 'figures').mkdir(exist_ok=True)
 fig.savefig(root / 'figures' / 'bellissard_model_moments.pdf')
 plt.close(fig)
 print(f'{len(rows)} spectra checked, {n} sites/layer')

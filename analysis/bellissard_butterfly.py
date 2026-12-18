@@ -210,6 +210,7 @@ def make_figure(paths):
         ax.legend(frameon=False, loc='upper left')
         ax.spines[['top', 'right']].set_visible(False)
     axes[1, 0].legend(frameon=False, loc='upper right')
+    (ROOT / 'figures').mkdir(exist_ok=True)
     fig.savefig(ROOT / 'figures' / 'bellissard_butterfly_ids.pdf', dpi=400)
     (ROOT / 'output' / 'pdf').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / 'figures' / 'bellissard_butterfly_ids.pdf',

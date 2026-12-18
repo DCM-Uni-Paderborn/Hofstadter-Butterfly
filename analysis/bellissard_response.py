@@ -22,6 +22,7 @@ plt.rcParams.update({"font.size": 10, "legend.fontsize": 8.5, "axes.spines.top":
 
 
 def save(fig, name):
+    FIG.mkdir(exist_ok=True)
     fig.savefig(FIG / f"bellissard_{name}.pdf", dpi=450, bbox_inches="tight", pad_inches=.025)
     plt.close(fig)
 

@@ -2,7 +2,7 @@
 
 No electronic-structure or tight-binding calculation is performed. Inputs,
 outputs, and PDOS files are read only. Account-specific logs and job scripts
-are never copied to the manuscript archive.
+are never copied to the data archive.
 """
 from pathlib import Path
 import argparse
@@ -166,6 +166,13 @@ def audit(source, destination):
     np.savez_compressed(destination / "monolayer_spectra.npz", **mono)
     summary["monolayers"] = mono_metadata
     (destination / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    write_coverage_table(summary, destination)
+    print(json.dumps(summary, indent=2))
+
+
+def write_coverage_table(summary, destination):
+    """Rebuild the coverage table from the numerical audit summary."""
+    destination.mkdir(parents=True, exist_ok=True)
     table = [r"\begin{tabular}{llcc}", r"Basis & $d$ (\AA) & Audited $\alpha$ columns / 51 & Printed upper energy (eV) \\", r"\hline"]
     for basis, distances in (("SZV", (3.30, 3.00, 2.84, 2.70, 2.55, 2.30, 2.25, 2.20, 2.15, 2.00)),
                              ("DZVP", (2.25, 2.20, 2.15))):
@@ -183,13 +190,18 @@ def audit(source, destination):
             table.append(f"{basis} & {distance:.2f} & {count} & {upper} " + r"\\")
     table.append(r"\end{tabular}")
     (destination / "coverage_table.tex").write_text("\n".join(table) + "\n")
-    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True,
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--source", type=Path,
                         help="Author-supplied folder containing Results_from_cluster and Single_layer")
+    inputs.add_argument("--summary", type=Path,
+                        help="Regenerate only the coverage table from an existing summary.json")
     parser.add_argument("--output", type=Path, default=ROOT / "data/dft_audit")
     arguments = parser.parse_args()
-    audit(arguments.source, arguments.output)
+    if arguments.summary is not None:
+        write_coverage_table(json.loads(arguments.summary.read_text()), arguments.output)
+    else:
+        audit(arguments.source, arguments.output)
