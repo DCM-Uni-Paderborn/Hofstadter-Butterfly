@@ -23,9 +23,9 @@ def monolayer_figure(folder, output):
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9,
                          "pdf.fonttype": 42, "axes.linewidth": 0.6})
     fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.65), sharey=True, layout="constrained")
-    colors = {10: "#0072B2", 20: "#D55E00", 25: "#009E73", 30: "#CC79A7"}
+    colors = {4: "#595959", 10: "#0072B2", 20: "#D55E00", 25: "#009E73", 30: "#CC79A7"}
     for ax, basis in zip(axes, ("szv", "dzvp")):
-        for size in (10, 20, 25, 30):
+        for size in (4, 10, 20, 25, 30):
             key = f"{basis}_{size}"
             if key not in source:
                 continue

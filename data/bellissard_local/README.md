@@ -45,7 +45,10 @@ python3 analysis/bellissard_response.py
 
 The new window and angular calculations used Python 3.12.4, NumPy 2.1.3 and
 SciPy 1.16.0. The Harper and plotting calculations used Python 3.14.6,
-NumPy 2.4.6 and Matplotlib 3.10.9. Compare numerical results rather than
+NumPy 2.4.6 and Matplotlib 3.10.9. For the original butterfly figure layout
+use Matplotlib 3.11.2 (Python 3.12, NumPy 2.5.3 and SciPy 1.18.1). Replotting
+with 3.10.9 changes the layout slightly, not the numerical values.
+Compare numerical results rather than
 PDF bytes or individual eigenvectors within degenerate multiplets.
 
 ## Figure and table guide

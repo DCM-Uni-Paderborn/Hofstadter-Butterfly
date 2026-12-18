@@ -1,0 +1,81 @@
+"""Cross-check the numerical tables and accepted configurations against the article."""
+
+import csv
+
+import numpy as np
+from graphene_distances import DATA, OUT, inventory, samples
+
+
+def read(name):
+    with (OUT / f"{name}.csv").open() as fp:
+        return list(csv.DictReader(fp))
+
+
+def main():
+    groups = inventory()
+    sel = samples(groups)
+    assert list(map(len, sel.values())) == [42, 43, 42]
+    with (DATA / "calculations.csv").open() as fp:
+        records = list(csv.DictReader(fp))
+    assert len(records) == 807
+    assert sum(r["scf_converged"] == "True" for r in records) == 792
+    assert sum(r["input_scf_guess"] == "RESTART" for r in records) == 189
+    actual = {
+        (int(r["size"]), r["basis"], float(r["d"]), int(r["index"]))
+        for r in read("angles")
+    }
+    assert actual == {(*k, i) for k, g in groups.items() for i in g}
+    assert len(actual) == 789
+    rows = read("distances")
+    assert len(rows) == 22 and len(read("coverage")) == 44
+    for r in rows:
+        n = int(r["size"])
+        assert int(r["valid"]) == len(groups[n, r["basis"], float(r["d"])])
+        assert abs(float(r["fine"]) - float(r["pz"])) < 0.000006
+        assert abs(float(r["alpha"]) - float(r["beta"])) < 0.0002
+        m = int(r["angles"])
+        assert int(r["pairs"]) == m * (m - 1) // 2
+    checks = [
+        (
+            "primary",
+            "50",
+            "SZV",
+            [3.0, 2.55, 2.2],
+            ["pz", "count", "centered", "matched", "step1", "step5"],
+            [
+                [21.0, 21.7, 20.2, 5.8, 2.6, 10.2],
+                [42.1, 42.1, 40.1, 13.7, 5.0, 19.3],
+                [59.2, 70.9, 39.1, 20.0, 10.0, 38.2],
+            ],
+        ),
+        (
+            "primary",
+            "25",
+            "SZV",
+            [3.3, 2.25, 2.2, 2.15, 2.0],
+            ["pz"],
+            [[27.8], [56.8], [59.2], [51.9], [50.0]],
+        ),
+        ("primary", "25", "DZVP", [2.25, 2.2, 2.15], ["pz"], [[42.0], [43.3], [39.3]]),
+        ("size", "25", "SZV", [3.0, 2.55, 2.2], ["pz"], [[32.4], [41.6], [63.8]]),
+        ("size", "50", "SZV", [3.0, 2.55, 2.2], ["pz"], [[21.2], [42.4], [59.7]]),
+    ]
+    for sample, size, basis, ds, labels, expected in checks:
+        series = {
+            float(r["d"]): r
+            for r in rows
+            if (r["sample"], r["size"], r["basis"]) == (sample, size, basis)
+        }
+        values = [[float(series[d][k]) * 1000 for k in labels] for d in ds]
+        np.testing.assert_allclose(values, expected, rtol=0, atol=0.050001)
+    a = read("model")
+    np.testing.assert_allclose(
+        [float(r["full"]) for r in a], [0.02338, 0.03532, 0.05033], atol=5e-6, rtol=0
+    )
+    with np.load(DATA / "monolayer_spectra.npz") as spectra:
+        assert len(spectra.files) == 18
+    print("Both spins, angle selection, rounded distances and model checks passed.")
+
+
+if __name__ == "__main__":
+    main()

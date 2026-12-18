@@ -20,9 +20,18 @@ python3 analysis/bellissard_butterfly.py --plot-only
 
 ## Twisted graphene
 
+The study *Interlayer coupling controls angular spectral reconstruction in twisted graphene* uses both spin channels. See the [complete figure and table guide](data/angular/README.md) for reproduction from the archived states, the 807 original CP2K input sets and the limits of independent reruns.
+
+```sh
+python3 analysis/graphene_inputs.py
+python3 analysis/graphene_distances.py
+python3 analysis/graphene_figures.py
+python3 analysis/graphene_check.py
+```
+
 ### Geometry and tight-binding calculations
 
-[The 51 configurations](data/structures_d2p15/) supply coordinates, cells and CP2K inputs at a layer separation of 2.15 angstrom. The [13 original image panels](data/original_panels/) are inputs to [the DFT panel script](analysis/assemble_dft_panels.py). They are needed for the survey and basis comparison, including cases with missing state-resolved data.
+[The 51 configurations](data/structures_d2p15/) supply coordinates, cells and CP2K inputs at a layer separation of 2.15 angstrom. The [13 original image panels](data/original_panels/) are inputs to [the DFT panel script](analysis/assemble_dft_panels.py). These panels and the earlier single-spin replot are historical comparisons only. The article and supplement use the new two-spin reconstructions throughout.
 
 ```sh
 python3 analysis/check_model.py
@@ -44,39 +53,3 @@ The tight-binding code implements the supplied all-pairs exponential-hopping mod
 The checks in `data/model_checks.json` validate exact energy rescaling, angle-reflection symmetry, the DOS Jacobian, sorted finite eigenvalues, and zero matrix trace. They do not validate the DFT data or establish a topological gap.
 
 The plotting and archive checks were run with Python 3.14.6, NumPy 2.4.6, SciPy 1.18.1, Matplotlib 3.10.9 and Pillow 12.2.0. The [Bellissard guide](data/bellissard_local/README.md) lists the separate eigensolver environment.
-
-### DFT data provenance
-
-The [CP2K inventory](data/dft_audit/calculations.csv) and [summary](data/dft_audit/summary.json) document the available spin-resolved spectra and the coverage of the angular survey. The survey output headers identify CP2K 2023.1 except for the supplied d = 3.30 angstrom, theta = 49.8 degree record (2026.1 development version). The ancillary 3.35 angstrom series has separate versions and settings and is not part of the ten-distance image survey.
-
-The July 23, 2026 package supplies the original image panels, 51 detailed input configurations at d = 2.15 angstrom, and the model notebooks. The September 16, 2026 package additionally supplies CP2K inputs, outputs, PDOS files, plotting and structure-generation notebooks, and seven monolayer DOS files. The original bilayer images remain unchanged. The state-resolved SZV output for d = 2.15 angstrom is still absent from the additional package. Some other PDOS files are incomplete, including truncated files associated with converged outputs. The inventory flags these cases.
-
-The bilayer plotting notebooks read **alpha-spin p_z weights on lower-layer atoms 1--1250**, not the full layer PDOS or the sum of both spins. Their Hartree-to-eV factor is 27.211384. They select eigenvalues in [-7, 3] eV relative to each file's header Fermi energy and sum `exp(-(E-e)^2/eta^2)/(2*pi*eta)` with eta = 0.02 eV on 6000 points. This corresponds to Gaussian standard deviation 0.01414 eV and FWHM 0.03330 eV. Each angular column is divided by its own maximum. No occupation factor is applied. The kernel's non-unit integral cancels under this maximum normalization. The highest printed unoccupied state can be below +3 eV, especially for DZVP, so dark regions above that limit are not physical gap evidence.
-
-### Reproduce the DFT postprocessing
-
-The source directory and image named `2-85` actually have a planar separation of **2.84 angstrom** in all 51 coordinate files. The coverage table uses the coordinate-derived value. The original filenames are retained for traceability. No geometry or calculation was changed.
-
-Replot the archived spectra and regenerate the coverage table without a new electronic-structure calculation.
-
-```sh
-python3 analysis/plot_dft_references.py
-python3 analysis/replot_pdos.py --series SZV/IL_25_z2-20 --output tmp/szv_d2p20_replot
-python3 analysis/audit_dft_data.py --summary data/dft_audit/summary.json --output output
-```
-
-The first command reproduces the SI monolayer figure from the archived binned total DOS, adding both spins and using a common Gaussian standard deviation of 0.10 eV. Only the header Fermi energy is subtracted, without the empirical size-dependent shifts in the original notebook. Each curve is normalized to its maximum within [-7, 3] eV. The source size labels are retained because the monolayer input geometries are not supplied.
-
-The second command reconstructs the supplied bilayer display convention from the spectral extracts, with explicit masks for incomplete columns and energies above the last printed state. It writes a diagnostic PDF and numerical arrays under `tmp/`. Gaussian-tail truncation at eight kernel widths is checked against direct summation at 31 energies per column. The `coverage` array uses 0 for unavailable columns, 1 for the printed-state region, and 2 above the last printed state. Colors remain separately maximum-normalized for each angle, not an absolute DOS.
-
-The third command recreates the coverage table in `output/` from the archived summary, without the original cluster files.
-
-Each file in [the spectral extracts](data/dft_audit/spectra/) contains arrays keyed by configuration index and spin. Their four columns are the printed eigenvalue in hartree, occupation, lower-layer p_z weight, and summed lower-layer orbital weight. Separate scalar keys store the Fermi energy in hartree and angle in degrees. The CSV provides row counts, output-orbital counts, convergence and termination flags, energy limits, and source SHA-256 hashes. Records with incomplete PDOS are retained and flagged, not silently treated as full spectra. The monolayer archive retains all six numerical columns of the original `.dos` files and both header Fermi energies.
-
-To regenerate the inventory and extracts from the complete author-supplied data folder, run
-
-```sh
-python3 analysis/audit_dft_data.py --source /path/to/raw-data --output tmp/dft-audit
-```
-
-This reads raw data only and copies no private correspondence, account-specific logs, cluster scripts, or access links into the public archive. The full raw archive is retained by the authors. A monolayer reference on its own Fermi-energy axis is not a vacuum-aligned, matched noninteracting-layer subtraction.

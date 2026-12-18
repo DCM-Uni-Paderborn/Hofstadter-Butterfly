@@ -1,4 +1,11 @@
 {
+  "szv_4": {
+    "grid_spacing_ev": 0.013605692,
+    "gaussian_sigma_ev": 0.1,
+    "fermi_ha": 0.03274,
+    "manual_shift_ev": 0,
+    "maximum_in_display_window": 1.0
+  },
   "szv_10": {
     "grid_spacing_ev": 0.013605691999999999,
     "gaussian_sigma_ev": 0.1,
@@ -24,6 +31,13 @@
     "grid_spacing_ev": 0.0027211384,
     "gaussian_sigma_ev": 0.1,
     "fermi_ha": -0.061019,
+    "manual_shift_ev": 0,
+    "maximum_in_display_window": 1.0
+  },
+  "dzvp_4": {
+    "grid_spacing_ev": 0.013605691999999999,
+    "gaussian_sigma_ev": 0.1,
+    "fermi_ha": -0.012504,
     "manual_shift_ev": 0,
     "maximum_in_display_window": 1.0
   },

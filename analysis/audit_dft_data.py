@@ -34,6 +34,7 @@ def read_pdos(path):
     assert orbital_labels[:4] == ["s", "py", "pz", "px"], labels
     fermi = float(match(header, r"E\(Fermi\)\s*=\s*([-+\d.Ee]+)"))
     values = np.loadtxt(path, skiprows=2, ndmin=2)
+    assert np.array_equal(values[:, 0], np.arange(1, len(values) + 1)), path
     assert np.all(np.diff(values[:, 1]) >= 0), path
     assert np.all(values[:, 3:] >= -1e-7), path
     assert np.all(values[:, 3:].sum(axis=1) <= 1.00001), path
@@ -69,7 +70,9 @@ def audit(source, destination):
                    scf_steps=match(output, r"SCF run converged in\s+(\d+)"),
                    multiplicity=match(output, r"DFT\| Multiplicity\s+(\d+)"),
                    relative_cutoff_ha=match(output, r"Relative density cutoff \[a.u.\]:\s+([\d.]+)"),
-                   input_sha256=sha256(input_path), output_sha256=sha256(output_path))
+                   input_sha256=sha256(input_path), output_sha256=sha256(output_path),
+                   cell_sha256=sha256(directory / "cell.dat"),
+                   atomic_fallback="continues using ATOMIC GUESS" in output)
         xyz_path = directory / "atoms.xyz"
         if xyz_path.exists():
             atom_lines = xyz_path.read_text().splitlines()
@@ -78,6 +81,11 @@ def audit(source, destination):
             xyz = np.array([[float(v) for v in line[1:4]] for line in atoms])
             elements = np.array([line[0] for line in atoms])
             lower = np.isclose(xyz[:, 2], xyz[:, 2].min(), atol=1e-6)
+            if "/IL_50_" in series or "/IL_25_" in series:
+                n = 5000 if "/IL_50_" in series else 1250
+                assert np.array_equal(lower, np.arange(len(atoms)) < n), xyz_path
+                assert np.all(elements[:n] == "C")
+                assert re.search(rf"(?m)^\s*LIST\s+1\.\.{n}\s*$", active_input), input_path
             row.update(atoms=len(atoms), lower_c=int(np.sum(lower & (elements == "C"))),
                        upper_c=int(np.sum(~lower & (elements == "C"))),
                        hydrogen=int(np.sum(elements == "H")),
@@ -167,7 +175,7 @@ def audit(source, destination):
     summary["monolayers"] = mono_metadata
     (destination / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     write_coverage_table(summary, destination)
-    print(json.dumps(summary, indent=2))
+    print(f"Audited {len(rows)} configurations in {len(bundles)} series.")
 
 
 def write_coverage_table(summary, destination):
@@ -178,7 +186,8 @@ def write_coverage_table(summary, destination):
                              ("DZVP", (2.25, 2.20, 2.15))):
         for distance in distances:
             matching = [value for key, value in summary["series"].items()
-                        if key.startswith(basis) and value["all_distances"] == [distance]]
+                        if key.startswith(basis) and "/IL_25_" in key
+                        and value["all_distances"] == [distance]]
             assert len(matching) <= 1, (basis, distance)
             if matching:
                 value = matching[0]
@@ -188,6 +197,13 @@ def write_coverage_table(summary, destination):
             else:
                 count, upper = "not supplied", "---"
             table.append(f"{basis} & {distance:.2f} & {count} & {upper} " + r"\\")
+    for key, record in sorted(summary["series"].items(), reverse=True):
+        if not key.startswith("SZV_50x50/"):
+            continue
+        distance, = record["all_distances"]
+        lo, hi = record["printed_alpha_upper_ev"]
+        count = record["converged_with_two_pdos"]
+        table.append(f"SZV (50) & {distance:.2f} & {count} & {lo:.2f}--{hi:.2f} " + r"\\")
     table.append(r"\end{tabular}")
     (destination / "coverage_table.tex").write_text("\n".join(table) + "\n")
 
