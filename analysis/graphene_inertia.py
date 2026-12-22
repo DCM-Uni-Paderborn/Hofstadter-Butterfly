@@ -57,20 +57,21 @@ def factor(a):
 
 
 def run(job):
-    radius, angle, d, axis = job
+    radius, angle, d, axis, *override = job
+    energies = tuple(override) or thresholds(angle, d)
     xyz = sites(radius, angle, d)
     width = (2.05, 2.31)[axis]
     ids = np.floor((xyz[:, axis] + radius) / width).astype(int)
     strips = np.split(xyz[np.argsort(ids)], np.cumsum(np.bincount(ids))[:-1])
-    counts = [0] * 3
-    updates = [0.0] * 3
+    counts = [0] * len(energies)
+    updates = [0.0] * len(energies)
     for i, block in enumerate(strips):
         a = coupling(block, block)
         if i + 1 < len(strips):
             b = coupling(block, strips[i + 1])
             active = np.any(b != 0, axis=0)
             b = b[:, active]
-        for j, energy in enumerate(thresholds(angle, d)):
+        for j, energy in enumerate(energies):
             mat = a - updates[j]
             mat.flat[:: len(mat) + 1] -= energy
             f, piv, neg = factor(np.asfortranarray(mat))
@@ -84,21 +85,48 @@ def run(job):
                 updates[j] = (update + update.T) / 2
     if sorted(counts) != counts:
         raise ArithmeticError("non-monotone count")
-    return (radius, f"{angle:.12f}", d, len(xyz), *thresholds(angle, d), *counts)
+    return (radius, f"{angle:.12f}", d, len(xyz), *energies, *counts)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--axis", type=int, choices=[0, 1], default=0)
-    parser.add_argument("--out", type=Path, default=OUT / "ids_counts.csv")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--fine",
+        action="store_true",
+        help="Recompute the paired scan around arccos(11/14)",
+    )
     args = parser.parse_args()
     jobs = list(product(RADII[::-1], ANGLES, [0.97, 0.99], [args.axis]))
+    if args.fine:
+        angles = STAR + np.r_[np.arange(-12, 13) * 0.005, -0.08, 0.08]
+        jobs = [
+            (r, t, 0.97, args.axis, 2.9, 2.975, 3.0, 3.025, 3.1)
+            for r in RADII[1:]
+            for t in (np.r_[angles, 38.25, 2 * STAR - 38.25] if r >= 100 else angles)
+        ]
+        if args.axis == 1:
+            jobs = [
+                j
+                for j in jobs
+                if j[0] >= 100 and round(abs(j[1] - STAR), 6) in (0.015, 0.035)
+            ]
+    path = args.out or OUT / (
+        "ids_cross.csv"
+        if args.fine and args.axis
+        else "ids_fine.csv" if args.fine else "ids_counts.csv"
+    )
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         results = sorted(pool.map(run, jobs))
-    with args.out.open("w", newline="") as file:
+    with path.open("w", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
-        writer.writerow("R,angle_deg,d,M,x1,x2,x3,count1,count2,count3".split(","))
+        if args.fine:
+            writer.writerow("R,angle_deg,d,M,N2900,N2975,N3000,N3025,N3100".split(","))
+            results = [row[:4] + row[9:] for row in results]
+        else:
+            writer.writerow("R,angle_deg,d,M,x1,x2,x3,count1,count2,count3".split(","))
         writer.writerows(results)
 
 

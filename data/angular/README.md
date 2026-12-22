@@ -40,6 +40,38 @@ See the [main guide](../../README.md) for the all-pairs Hamiltonian and
 the [model guide](../bellissard_local/README.md) for regenerating the control.
 The model uses all 3020 eigenvalues and units of nearest-neighbor hopping.
 
+## Unbroadened spectra and paired counts
+
+The graphene_figures.py command above also runs graphene_levels.py.
+The inputs for Figs. 2(d,e) and S8 are the individual eigenvalues of both
+spins in the three 50 by 50 SZV series. [dft_levels.csv](dft_levels.csv)
+gives the 145 accepted columns and marks the 43 common angles per series.
+Count levels at most u using the printed energies relative to the common
+spin Fermi level (27.211384 eV per hartree). The ceiling is the smaller
+spin maximum. A window (a,b] contains N(b) minus N(a) levels. Neither
+occupations, projections nor Gaussian broadening enter. For Figs. 2(d,e)
+take the count in (−50,50] meV and maximum consecutive spacing with both
+energies in (−4,0] eV. The 25, 50 and 100 meV half-width controls and the
+angle-by-angle comparisons are asserted by the script. For S8 use the
+one-based rank ceil(2 B p) at 700 bin centers from 0.43 to 0.50 with
+B = 4 C + H. Remove the median at each rank over the matched orientations.
+Columns 13 and 14 retain the direct count curves.
+
+For Fig. S9 the input [ids_fine.csv](ids_fine.csv) has one row per radius
+and angle. The five N columns give raw counts below E/t = 2.900, 2.975,
+3.000, 3.025 and 3.100. The paired test uses 3.000 and the inner window
+uses N3025 minus N2975. The outer thresholds bound the inner counts.
+The grid has 27 angles per radius plus a pair including 38.25 degrees
+for R/a = 100 and 150. [ids_cross.csv](ids_cross.csv) contains the
+independent y-strip checks at offsets ±0.015 and ±0.035 degrees.
+Recompute the two tables with single-threaded BLAS as below using
+
+```sh
+python3 analysis/graphene_inertia.py --fine --workers 4
+python3 analysis/graphene_inertia.py --fine --axis 1 --workers 4
+python3 analysis/graphene_figures.py
+```
+
 ## State counting near a commensurate rotation
 
 Run `python3 analysis/graphene_ids.py` from the root to check the archived
@@ -102,11 +134,11 @@ Run it after graphene_distances.py. It reads no image pixels.
 
 - [rotation.csv](rotation.csv) uses one row per sample, observable and
   positive integer rotation step. primary50 is the original 43-angle set.
-  common25 and common50 use the 42 angles in the six-series size test.
+  common25 and common50 use the 43 angles in the six-series size test.
   The disk sample is the 21 angles from 30 to 60 degrees. Steps are 0.6
   degrees for DFT and 1.5 degrees for the disks. No reflected angles or
   interpolation across missing angles enter the pairs. The 50 or 20 bins
-  contain exactly 903, 861 or 210 unordered pairs per observable.
+  contain exactly 903 or 210 unordered pairs per observable.
 - For DFT the suffixes 0, 1, 2 denote 3.00, 2.55, 2.20 angstrom, respectively.
   The distances in this table and rotation_controls.csv are **meV**, unlike
   distances.csv. For the disks the suffixes mean d/a = 0.99, 0.98, 0.97.
@@ -142,16 +174,19 @@ state counts, input hashes and provenance of the output and spin lists.
 Folder names are identifiers, not physical measurements. The coordinates
 give 2.84 and 2.55 angstrom for the historical labels z2-85 and z2-54.
 The scan index i corresponds to 30 + 0.6 i degrees. Out of 816 possible
-columns, 807 have inputs, 792 converged and 789 also terminated normally
-and passed both spin-list checks. No angles are interpolated.
+columns, 808 have inputs, 796 converged and 793 also terminated normally
+and passed both spin-list checks. Missing columns (23 of 816) are linearly
+interpolated for display only, after peak normalization or median subtraction.
+Orange ticks flag these columns in Figs. 2, S3, S4 and S8. Pixels outside the
+two neighbors' joint coverage remain masked. No imputed data enter statistics.
 
-To recover all 807 original sets (input_proj_dos.inp, atoms.xyz, cell.dat)
-from 679 SHA-256 keyed objects in ../dft_audit/inputs.npz, run
+To recover all 808 original sets (input_proj_dos.inp, atoms.xyz, cell.dat)
+from 682 SHA-256 keyed objects in ../dft_audit/inputs.npz, run
 `python3 analysis/graphene_inputs.py --extract tmp/cp2k` into a new directory.
 The extraction verifies every file and refuses to overwrite an existing one.
 New calculations require the corresponding CP2K distribution, BASIS_MOLOPT,
 GTH_POTENTIALS and dftd3.dat. Run CP2K in the configuration directory
-with `-i input_proj_dos.inp`. Of 189 restart requests, 106 outputs report
+with `-i input_proj_dos.inp`. Of 191 restart requests, 107 outputs report
 an atomic fallback. The original wavefunction restarts were not supplied.
 An atomic start is a new calculation and may reach a different solution.
 
@@ -178,8 +213,9 @@ postprocessing control, not an independent rerun or a subtraction.
 All atomic distances d are in angstrom, angle differences in degrees,
 spectral distances and state cutoffs in eV. Multiply by 1000 for meV.
 In distances.csv, primary selects the intersection within one size (all
-bases and distances), size the six common single-zeta series. The two
-42-angle selections need not contain the same angles. See angles.csv
+bases and distances), size the six common single-zeta series. The size test now
+coincides with the 50-cell sample. All selections have 43 angles, but
+the 25-cell primary sample has different membership. See angles.csv
 for membership, including every accepted column. min_end and max_end
 bound the smaller of the two spin cutoffs over all valid columns.
 

@@ -20,7 +20,7 @@ python3 analysis/bellissard_butterfly.py --plot-only
 
 ## Twisted graphene
 
-The study *Interlayer coupling controls angular spectral reconstruction in twisted graphene* uses both spin channels. See the [complete figure and table guide](data/angular/README.md) for reproduction from the archived states, the 807 original CP2K input sets and the limits of independent reruns.
+The study *Interlayer coupling controls angular spectral reconstruction in twisted graphene* uses both spin channels. See the [complete figure and table guide](data/angular/README.md) for reproduction from the archived states, the 808 original CP2K input sets and the limits of independent reruns.
 
 ```sh
 python3 analysis/graphene_inputs.py
@@ -32,6 +32,8 @@ python3 analysis/graphene_check.py
 ```
 
 [State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. 6, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
+
+[Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S9.
 
 ### Geometry and tight-binding calculations
 

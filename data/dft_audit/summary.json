@@ -20,8 +20,10 @@
       "1.0E-5"
     ],
     "MAX_SCF": [
+      "10000",
       "16000",
       "3000",
+      "5000",
       "60",
       "6000"
     ],
@@ -129,10 +131,9 @@
     "DZVP_IL_25/IL_25_z2-20": {
       "directories": 51,
       "displayed_interval_directories": 51,
-      "converged_with_alpha_pdos": 49,
-      "converged_with_two_pdos": 49,
+      "converged_with_alpha_pdos": 50,
+      "converged_with_two_pdos": 50,
       "incomplete_angles": [
-        49.8,
         58.2
       ],
       "available_angles_deg": [
@@ -444,10 +445,9 @@
     "SZV/IL_25_z2-20": {
       "directories": 51,
       "displayed_interval_directories": 51,
-      "converged_with_alpha_pdos": 49,
-      "converged_with_two_pdos": 49,
+      "converged_with_alpha_pdos": 50,
+      "converged_with_two_pdos": 50,
       "incomplete_angles": [
-        45.6,
         46.8
       ],
       "available_angles_deg": [
@@ -522,11 +522,10 @@
     "SZV/IL_25_z2-25": {
       "directories": 51,
       "displayed_interval_directories": 51,
-      "converged_with_alpha_pdos": 49,
-      "converged_with_two_pdos": 49,
+      "converged_with_alpha_pdos": 50,
+      "converged_with_two_pdos": 50,
       "incomplete_angles": [
-        45.6,
-        49.8
+        45.6
       ],
       "available_angles_deg": [
         30.0,
@@ -1128,10 +1127,10 @@
       ]
     },
     "SZV_50x50/IL_50_z2-54": {
-      "directories": 50,
-      "displayed_interval_directories": 50,
-      "converged_with_alpha_pdos": 50,
-      "converged_with_two_pdos": 50,
+      "directories": 51,
+      "displayed_interval_directories": 51,
+      "converged_with_alpha_pdos": 51,
+      "converged_with_two_pdos": 51,
       "incomplete_angles": [],
       "available_angles_deg": [
         30.0,
@@ -1171,6 +1170,7 @@
         50.4,
         51.0,
         51.6,
+        52.2,
         52.8,
         53.4,
         54.0,
@@ -1185,9 +1185,7 @@
         59.4,
         60.0
       ],
-      "missing_survey_angles_deg": [
-        52.2
-      ],
+      "missing_survey_angles_deg": [],
       "all_distances": [
         2.55
       ],

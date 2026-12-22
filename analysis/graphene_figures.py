@@ -40,26 +40,58 @@ def save(fig, name):
     plt.close(fig)
 
 
+def display_columns(ax, image, indices):
+    """Fill interior gaps only for display, after computing the plotted quantity."""
+    valid = np.array(sorted(indices))
+    assert valid[0] == 0 and valid[-1] == 50
+    missing = np.setdiff1d(np.arange(51), valid)
+    out = image.copy()
+    for i in missing:
+        j = np.searchsorted(valid, i)
+        a, b = valid[j - 1 : j + 1]
+        out[:, i] = ((b - i) * image[:, a] + (i - a) * image[:, b]) / (b - a)
+    if len(missing):
+        (ticks,) = ax.plot(
+            (missing + 0.5) / 51,
+            np.ones(len(missing)),
+            "|",
+            transform=ax.transAxes,
+            ms=7,
+            mew=1.1,
+            clip_on=False,
+            color="#b45500",
+            zorder=8,
+        )
+        ticks.set_in_layout(False)
+    return out
+
+
 def maps(groups, keys, cols, name):
     nrows = len(keys) // cols
-    fig, axes = plt.subplots(
-        nrows,
-        cols,
-        figsize=(6.45, 2.1 * nrows + 0.40),
+    fig = plt.figure(
+        figsize=(6.7, 4.32 if name == "maps" else 2.1 * nrows + 0.40),
         layout="constrained",
-        squeeze=False,
-        sharey=True,
-        sharex=True,
     )
+    target = fig
+    if name == "maps":
+        from graphene_levels import atomistic, count_panels, ranks, angular
+
+        target, lower = fig.subfigures(2, 1, height_ratios=[1, 1.05])
+        common, series, metrics = atomistic(groups)
+        count_panels(lower.subplots(1, 2), common, metrics)
+        ranks(common, series)
+        angular()
+    axes = target.subplots(nrows, cols, squeeze=False, sharey=True, sharex=True)
     for j, (ax, k) in enumerate(zip(axes.flat, keys)):
         group = groups[k]
         image = np.full((3001, 51), np.nan)
         for i, x in zip(sorted(group), states(group, sorted(group))):
             g, y = spectrum(x, limits=(-4.0, 2.0))
             last = min(x[x[:, 3] == spin, 0].max() for spin in (0, 1))
-            y[g > last - 4 * SIGMA] = -1
-            image[:, i] = y / y.max()
-        cmap = matplotlib.colormaps["magma"].with_extremes(bad="white", under="#bcbec0")
+            y[g > last - 4 * SIGMA] = np.nan
+            image[:, i] = y / np.nanmax(y)
+        image = display_columns(ax, image, group)
+        cmap = matplotlib.colormaps["magma"].with_extremes(bad="#bcbec0")
         im = ax.imshow(
             image,
             extent=(29.7, 60.3, -4.001, 2.001),
@@ -77,7 +109,7 @@ def maps(groups, keys, cols, name):
             ax.set_ylabel(r"$E-E_F$ (eV)")
         if j // cols == nrows - 1:
             ax.set_xlabel(r"Twist $\theta$ (deg)")
-    fig.colorbar(
+    target.colorbar(
         im, ax=axes, shrink=0.83, aspect=26, pad=0.02, label=r"Relative $p_z$ intensity"
     )
     save(fig, name)

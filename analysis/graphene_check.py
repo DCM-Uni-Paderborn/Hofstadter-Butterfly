@@ -36,7 +36,7 @@ def check_rotation():
         assert sorted(g) == list(range(1, 21 if sample == "disk" else 51))
         assert (
             sum(int(x["pairs"]) for x in g.values())
-            == {"primary50": 903, "common25": 861, "common50": 861, "disk": 210}[sample]
+            == {"primary50": 903, "common25": 903, "common50": 903, "disk": 210}[sample]
         )
     for metric, ref in {
         "pz": [1.979, 1.110],
@@ -67,18 +67,20 @@ def main():
     check_rotation()
     groups = inventory()
     sel = samples(groups)
-    assert list(map(len, sel.values())) == [42, 43, 42]
+    assert list(map(len, sel.values())) == [43, 43, 43]
     with (DATA / "calculations.csv").open() as fp:
         records = list(csv.DictReader(fp))
-    assert len(records) == 807
-    assert sum(r["scf_converged"] == "True" for r in records) == 792
-    assert sum(r["input_scf_guess"] == "RESTART" for r in records) == 189
+    assert len(records) == 808
+    assert sum(r["scf_converged"] == "True" for r in records) == 796
+    assert sum(r["input_scf_guess"] == "RESTART" for r in records) == 191
+    assert sum(r["atomic_fallback"] == "True" for r in records) == 107
+    assert sel[50] == sel["size"] and sel[25] != sel[50]
     actual = {
         (int(r["size"]), r["basis"], float(r["d"]), int(r["index"]))
         for r in read("angles")
     }
     assert actual == {(*k, i) for k, g in groups.items() for i in g}
-    assert len(actual) == 789
+    assert len(actual) == 793
     rows = read("distances")
     assert len(rows) == 22 and len(read("coverage")) == 44
     for r in rows:
@@ -107,11 +109,11 @@ def main():
             "SZV",
             [3.3, 2.25, 2.2, 2.15, 2.0],
             ["pz"],
-            [[27.8], [56.8], [59.2], [51.9], [50.0]],
+            [[27.7], [55.7], [58.1], [51.0], [49.0]],
         ),
-        ("primary", "25", "DZVP", [2.25, 2.2, 2.15], ["pz"], [[42.0], [43.3], [39.3]]),
-        ("size", "25", "SZV", [3.0, 2.55, 2.2], ["pz"], [[32.4], [41.6], [63.8]]),
-        ("size", "50", "SZV", [3.0, 2.55, 2.2], ["pz"], [[21.2], [42.4], [59.7]]),
+        ("primary", "25", "DZVP", [2.25, 2.2, 2.15], ["pz"], [[41.3], [43.0], [39.1]]),
+        ("size", "25", "SZV", [3.0, 2.55, 2.2], ["pz"], [[32.3], [41.1], [63.2]]),
+        ("size", "50", "SZV", [3.0, 2.55, 2.2], ["pz"], [[21.0], [42.1], [59.2]]),
     ]
     for sample, size, basis, ds, labels, expected in checks:
         series = {

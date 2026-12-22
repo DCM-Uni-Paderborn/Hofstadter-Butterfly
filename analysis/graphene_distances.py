@@ -137,7 +137,7 @@ def samples(groups):
 
 def summarize(groups):
     sets = samples(groups)
-    assert (len(groups), sum(map(len, groups.values()))) == (16, 789)
+    assert (len(groups), sum(map(len, groups.values()))) == (16, 793)
     print("Matched angles", {n: len(v) for n, v in sets.items()})
     rows, selections, controls = [], [], []
     for key in sorted(groups):
