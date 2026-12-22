@@ -1,8 +1,9 @@
 # Angular spectral reconstruction in twisted graphene
 
 Run from the repository root in a fresh checkout. Tested with Python 3.14.6,
-NumPy 2.4.6, SciPy 1.18.1, Matplotlib 3.10.9 and Pillow 12.2.0. No random
-sampling, external download or new electronic-structure calculation is needed.
+NumPy 2.4.6, SciPy 1.18.1, Matplotlib 3.10.9 and Pillow 12.2.0. The angular
+permutations use a fixed seed. No external download or new electronic-structure
+calculation is needed.
 
 ```sh
 python3 analysis/graphene_inputs.py
@@ -12,6 +13,7 @@ python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
 python3 analysis/graphene_ids.py
+python3 analysis/graphene_labels.py
 python3 analysis/graphene_check.py
 ```
 
@@ -71,6 +73,39 @@ python3 analysis/graphene_inertia.py --fine --workers 4
 python3 analysis/graphene_inertia.py --fine --axis 1 --workers 4
 python3 analysis/graphene_figures.py
 ```
+
+## Counts relative to neutrality
+
+Run `python3 analysis/graphene_labels.py` from the root for Figs. 7 and S10.
+Add `--atlas` to plot all 16 series in `figures/graphene_spacing_atlas.pdf`.
+This step uses only the calculations table and the spin lists in
+[the electronic structure archive](../dft_audit/). No orbital weights or
+occupation factors enter the count.
+
+- [neutral_counts.csv](neutral_counts.csv) gives the carbon and neutral
+  electron counts, numbers of levels up to −4 and 0 eV relative to each
+  Fermi energy and the upper count through the lower of the two spin
+  cutoffs. The centered value after level j is (j − neutral)/(2 × carbon).
+  The 793 spectra give 11,310,425 consecutive spacings, including zeros.
+- [label_scores.csv](label_scores.csv) gives the mean rank and median peak
+  spacing in each strip. The control column takes the median over the 40
+  translations at each angle before taking the median over angles. The three
+  widths use 2b, 2 and 4b spacings with b the nearest integer to carbon/1000.
+  Fig. 7 (`graphene_tracking.pdf`) shows both sizes at 3.00 Å. Fig. S10
+  (`graphene_label_scores.pdf`) uses the primary width for all 17 eligible
+  curves and 16 series.
+- [label_controls.csv](label_controls.csv) repeats the curve selection
+  at every shift in units of 0.001. The score is the largest minimum
+  across the two sizes at 3.00 Å (`size_300`), across the three series
+  at 2.20 Å (`joint`) or across the members of the best of six size or
+  basis pairs (`any_pair`). The `single` column maximizes over all individual
+  series and curves.
+- [label_reordered.csv](label_reordered.csv) ranks the targets against
+  other angles on the same curve instead of translations. The two counts
+  give how often individual permutations or permutations of 3° blocks
+  match or exceed the observed score. The 999 draws of each type use the
+  same order across series (NumPy PCG64, seed 42). These are sensitivity
+  checks, not independent samples of a gap probability.
 
 ## State counting near a commensurate rotation
 

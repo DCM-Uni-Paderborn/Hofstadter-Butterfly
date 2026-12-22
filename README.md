@@ -32,12 +32,15 @@ python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
 python3 analysis/graphene_ids.py
+python3 analysis/graphene_labels.py
 python3 analysis/graphene_check.py
 ```
 
 [State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. 6, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
 
 [Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S9.
+
+[Counts relative to neutrality](data/angular/README.md#counts-relative-to-neutrality) covers the comparison of two-spin spacings with candidate gap labels, translations and angular controls in Figs. 7 and S10.
 
 ### Geometry and tight-binding calculations
 

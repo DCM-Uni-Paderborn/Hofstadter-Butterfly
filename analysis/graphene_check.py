@@ -63,7 +63,52 @@ def check_rotation():
     print("All rotation bins, angular controls and amplitude ratios passed.")
 
 
+def check_labels():
+    counts = read("neutral_counts")
+    assert (
+        len(counts) == 793 and sum(int(r["levels"]) - 1 for r in counts) == 11_310_425
+    )
+    assert max(float(r["nu_max"]) for r in counts) < 0.136
+    scores = [r for r in read("label_scores") if r["width"] == "primary"]
+    assert len(scores) == 17 * 16
+    for size, expected in [("25", [19.4, 11.5]), ("50", [6.1, 4.8])]:
+        winner = max(
+            (r for r in scores if r["size"] == size and float(r["d"]) == 3.0),
+            key=lambda r: float(r["score"]),
+        )
+        assert tuple(int(winner[k]) for k in ("n", "m", "k", "angles")) == (
+            1,
+            -1,
+            -1,
+            27,
+        )
+        np.testing.assert_allclose(
+            [float(winner[k]) for k in ("median_meV", "control_meV")],
+            expected,
+            atol=0.05,
+            rtol=0,
+        )
+    for width, expected in [
+        ("primary", [6, 16, 31]),
+        ("two_ranks", [23, 15, 34]),
+        ("double", [3, 10, 34]),
+    ]:
+        rows = [r for r in read("label_controls") if r["width"] == width]
+        assert sorted(int(r["shift"]) for r in rows) == list(range(-20, 21))
+        target = next(r for r in rows if r["shift"] == "0")
+        for field, count in zip(("size_300", "any_pair", "joint"), expected):
+            assert (
+                sum(float(r[field]) >= float(target[field]) - 1e-12 for r in rows)
+                == count + 1
+            )
+    pair = next(r for r in read("label_reordered") if r["comparison"] == "any_pair")
+    assert tuple(
+        int(pair[k]) for k in ("permutations", "at_least", "block_at_least")
+    ) == (999, 2, 74)
+
+
 def main():
+    check_labels()
     check_rotation()
     groups = inventory()
     sel = samples(groups)
