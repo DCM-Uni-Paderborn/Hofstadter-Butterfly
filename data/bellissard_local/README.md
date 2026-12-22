@@ -1,20 +1,22 @@
 # From Bellissard's gap labeling to atomistic quasiperiodic bilayers
 
 Run the commands below from the [repository root](../../). The numerical inputs,
-scripts and checks cover all four figures and both numerical tables in the
+scripts and checks cover all five figures and both numerical tables in the
 CML and arXiv versions. The third table summarizes theoretical criteria.
-There is no random sampling.
+The geometries are deterministic. The sparse eigensolver uses a fixed seed.
 
 ## Replot from archived data
 
 Use Python with NumPy and Matplotlib for the Harper calculation, registry
-curves and plateau analysis. The butterfly plot also uses SciPy.
+curves and plateau analysis. The butterfly plot, size checks and spatial
+plot also use SciPy.
 
 ```sh
 mkdir -p figures
 python3 analysis/bellissard_response.py
 python3 analysis/bellissard_butterfly.py --plot-only
 python3 analysis/bellissard_size_counts.py | diff -u data/bellissard_local/plateau_sizes.csv -
+python3 analysis/bellissard_spatial_plot.py
 ```
 
 The first command after directory creation regenerates three figures and
@@ -24,8 +26,8 @@ uncoupled reference without diagonalizing any new bilayer matrices. It
 refreshes the derived files in [bellissard_butterfly](../bellissard_butterfly/).
 The first two scripts write plots to `figures/`. The third checks the
 30-degree size series against the archived table. It needs SciPy 1.18.1.
-Use a disposable checkout if
-you want to compare to the unmodified archive. Keep Python assertions enabled.
+The fourth produces the spatial comparison in `figures/`.
+Use a disposable checkout if you want to compare to the unmodified archive. Keep Python assertions enabled.
 
 ## Reproduction from geometry
 
@@ -44,7 +46,9 @@ python3 analysis/bellissard_robustness.py
 python3 analysis/bellissard_butterfly.py --plot-only
 python3 analysis/bellissard_local.py
 python3 analysis/bellissard_response.py
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_size_counts.py --recompute
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_size_counts.py --recompute > data/bellissard_local/plateau_sizes.csv
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_spatial.py --out data/bellissard_local/spatial
+python3 analysis/bellissard_spatial_plot.py
 ```
 
 The new window and angular calculations used Python 3.12.4, NumPy 2.1.3 and
@@ -143,3 +147,63 @@ factorization in x and y strips of widths 2.05a and 2.31a, respectively.
 The original counts agree in both orderings (Linux x86-64, Python 3.13.5,
 NumPy 2.5.5, SciPy 1.18.1). The archived-data check also runs with Python
 3.14.6, NumPy 2.4.6 and SciPy 1.18.1. No random seed is needed.
+
+## Spatial weights in the two windows
+
+**CML Fig. 4.4, arXiv Fig. 5, Section 4.7 and the abstract.**
+[The plotting and validation script](../../analysis/bellissard_spatial_plot.py)
+reads the compact [spatial data](spatial/) and the inertia counts. It needs no
+eigenvector files. To check a fresh calculation without replacing the archive,
+run from the repository root with the archived [plateau_sizes.csv](plateau_sizes.csv).
+
+```sh
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 analysis/bellissard_spatial.py --workers 4 --out tmp/spatial
+python3 analysis/bellissard_spatial_plot.py --data tmp/spatial
+```
+
+[The solver](../../analysis/bellissard_spatial.py) uses the geometry and
+thresholds from [graphene_inertia.py](../../analysis/graphene_inertia.py)
+with the same 2.05a cutoff. It assembles the sparse matrix from all unordered
+site pairs within the cutoff. The inertia table supplies the seven nonempty
+cases and their expected counts, not the eigenvalues or vectors. The 180
+levels include 96 at R/a = 150. The other radii check the size dependence.
+Use Python 3.12.13, NumPy 2.4.6 and SciPy 1.18.0 on x86-64 Linux for the
+original sparse calculation. The archive checks and plots also ran on
+Python 3.14.6 with NumPy 2.4.6, SciPy 1.18.1 and Matplotlib 3.10.9.
+
+The shift is the midpoint of the full window at each separation. The
+number k of requested eigenpairs per case is specified in `PAIRS`. The real
+symmetric Lanczos solver uses ncv = max(2k + 8, 75), tolerance 2e-13 and
+a standard normal starting vector from NumPy default_rng(625). The largest
+residual in the archived run was below 2e-14. The script rejects a
+wrong count, a maximum residual above 1e-10 or a Frobenius orthogonality
+error above 1e-10. Compare subspace averages and bounds at the precision
+reported in the paper. Nearly degenerate vectors can rotate between runs.
+
+- **(a–d)** [density.npz](spatial/density.npz) contains mean probabilities
+  summed over sites in both layers per square bin of side 2a. Rows are y,
+  columns x, both increasing from −150a to 150a. Each array sums to one.
+  Keys encode 100d/a and 1000 times the lower energy endpoint. Use
+  `d99_2860`, `d97_3210`, `d97_3201` and the level-weighted average
+  (2 × `d97_3200` + `d97_3205`)/3. The displayed color scale starts at
+  1e-8. These bins are only for display. Ring tests use exact site radii.
+- **(e)** [windows.csv](spatial/windows.csv) gives radii and separations in
+  units of a, half-open energy groups [lo, hi), their multiplicities,
+  extreme energies, mean radius and coupling norm. Energies and coupling
+  norms are in nearest-neighbor hopping units. The groups partition the
+  observed clusters, not putative bulk bands. For each width w in 2, 5, 10
+  and 20, `fraction` is the fraction of all sites with radius greater than
+  R − wa. The other fields are the smallest eigenvalue, normalized trace
+  and largest eigenvalue of the ring projector restricted to the given
+  group. Combine the two means for (d) with weights 12/18 and 6/18.
+  At R/a = 150 the 10a ring holds 14016 of 108806 sites. Compare mean10
+  and min10 for (a,b), max20 for (c) and mean10 versus mean20 for (d).
+- **(f)** [cluster.csv](spatial/cluster.csv) selects all six states in
+  [3.2049, 3.2050) at d/a = 0.97 for each of the three radii. Its mean_r
+  is the mean in-plane radius, not the magnitude of the mean position.
+  In both tables exterior_norm is the largest singular value of the
+  hopping block to the added sites multiplied by the orthonormal window
+  basis. The states are extended by zero to R + 3a. No second eigensolve
+  on the enlarged disk is involved. At R/a = 75, 100, 150 the cluster
+  gives 1.2e-3, 1.2e-6 and 9.5e-11 to two significant digits.

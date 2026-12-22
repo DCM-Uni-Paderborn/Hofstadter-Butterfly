@@ -6,16 +6,18 @@ This repository contains the inputs, numerical results and analysis scripts for 
 
 The [reproduction guide](data/bellissard_local/README.md) for *From Bellissard's gap labeling to atomistic quasiperiodic bilayers* maps the figures and numerical tables to their data in both the CML and arXiv versions. It also gives the [full sequence starting from the model geometry](data/bellissard_local/README.md#reproduction-from-geometry).
 
-To regenerate the four figures and check the fixed-window counts, run
+To regenerate the five figures and check the fixed-window counts, run
 
 ```sh
 python3 analysis/bellissard_response.py
 python3 analysis/bellissard_butterfly.py --plot-only
 python3 analysis/bellissard_size_counts.py | diff -u data/bellissard_local/plateau_sizes.csv -
+python3 analysis/bellissard_spatial_plot.py
 ```
 
 - [Harper and local bilayer data](data/bellissard_local/) include the pump mesh tests, registry scans, plateau counts and state weights at three radii. The Chern numbers and Wilson windings refer to the Harper pump.
 - [Fixed-window counts at 30 degrees](data/bellissard_local/plateau_sizes.csv) give the raw and per-site counts for seven radii up to 150 at both separations. [Recompute just this comparison](data/bellissard_local/README.md#fixed-windows-at-30-degrees) independently of the angular scan.
+- [Spatial weights](data/bellissard_local/spatial/) give the energy groups, rim weights and size control at 30 degrees. [Recompute from the geometry](data/bellissard_local/README.md#spatial-weights-in-the-two-windows) or plot from the archived subspace averages.
 - [Spectral moments](data/bellissard_model_moments.csv) compare direct hopping sums with the eigenvalue moments of the 41-angle series.
 - [Bilayer spectra](data/bellissard_butterfly/) refine two series to 241 angles, with a Gaussian width of 0.02 in nearest-neighbor hopping units. The finite state counts use the unbroadened eigenvalues.
 - [Size and resolution controls](data/bellissard_robustness/) compare three radii, three broadening widths and two layer separations against the uncoupled reference. Regenerate the numerical table with `python3 analysis/bellissard_robustness.py`.
