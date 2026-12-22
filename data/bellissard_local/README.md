@@ -1,8 +1,8 @@
 # From Bellissard's gap labeling to atomistic quasiperiodic bilayers
 
 Run the commands below from the [repository root](../../). The numerical inputs,
-scripts and checks cover all four figures and the finite-size table in both
-the CML and arXiv versions. The second table summarizes theoretical criteria.
+scripts and checks cover all four figures and both numerical tables in the
+CML and arXiv versions. The third table summarizes theoretical criteria.
 There is no random sampling.
 
 ## Replot from archived data
@@ -14,6 +14,7 @@ curves and plateau analysis. The butterfly plot also uses SciPy.
 mkdir -p figures
 python3 analysis/bellissard_response.py
 python3 analysis/bellissard_butterfly.py --plot-only
+python3 analysis/bellissard_size_counts.py | diff -u data/bellissard_local/plateau_sizes.csv -
 ```
 
 The first command after directory creation regenerates three figures and
@@ -21,7 +22,9 @@ refreshes [pump.csv](pump.csv), [plateaus.csv](plateaus.csv) and [rim.csv](rim.c
 The second reconstructs the bilayer butterfly, its state counts and the
 uncoupled reference without diagonalizing any new bilayer matrices. It
 refreshes the derived files in [bellissard_butterfly](../bellissard_butterfly/).
-The two scripts write plots to `figures/`. Use a disposable checkout if
+The first two scripts write plots to `figures/`. The third checks the
+30-degree size series against the archived table. It needs SciPy 1.18.1.
+Use a disposable checkout if
 you want to compare to the unmodified archive. Keep Python assertions enabled.
 
 ## Reproduction from geometry
@@ -41,6 +44,7 @@ python3 analysis/bellissard_robustness.py
 python3 analysis/bellissard_butterfly.py --plot-only
 python3 analysis/bellissard_local.py
 python3 analysis/bellissard_response.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_size_counts.py --recompute
 ```
 
 The new window and angular calculations used Python 3.12.4, NumPy 2.1.3 and
@@ -74,8 +78,8 @@ energies in nearest-neighbor intralayer hopping units. The decay length is
 below supply the two curves at d/a = 0.99 and 0.97. In each
 `R*_registry.npz`, `angles` and `theta_star` are in degrees. The columns of
 `moment` correspond to d/a = 0.99 and 0.97. Divide the second by the analytic
-value `bulk(0.97)` to reproduce the peak near arccos(11/14). Only this
-fine angular scan truncates lateral separations at 2a.
+value `bulk(0.97)` to reproduce the peak near arccos(11/14). This fine angular scan
+truncates lateral separations at 2a.
 
 **Bilayer spectra (CML Fig. 4.2, arXiv Fig. 3).**
 [The butterfly script](../../analysis/bellissard_butterfly.py) uses the
@@ -105,3 +109,37 @@ At 0.97 the maps average all states within [3.098, 3.198] and [3.324, 3.424].
 [rim.csv](rim.csv) compares their summed weight at radii above R−2 to the
 fraction of sites in that annulus. The 0.99 windows independently check the
 levels on either side of the first plateau.
+
+## Fixed windows at 30 degrees
+
+**CML Table 4.2, arXiv Table 2 and the abstract.**
+[The size script](../../analysis/bellissard_size_counts.py) produces
+[plateau_sizes.csv](plateau_sizes.csv). R and d are in units of a and the
+energies in units of the nearest-neighbor hopping. At d/a = 0.99 use
+[2.860, 2.893). At 0.97 use [3.20, 3.32), a subinterval of the wider
+small-disk plateau in the figure. Subtract the counts strictly below the
+two endpoints (upper minus lower) and divide by the total number of sites
+in both layers for the per-site result. The finite counts are not centered.
+At R/a = 150 the two fractions are 24/108806 and 72/108806, respectively.
+
+The default check uses the complete 30-degree spectra in the
+[R20, R25 and R30 controls](../bellissard_robustness/) and only the ten
+30-degree rows of [ids_counts.csv](../angular/ids_counts.csv) at R/a = 25,
+50, 75, 100 and 150. It also recomputes all three thresholds for each small
+disk in both strip orderings. At radius 25 all three sources must agree.
+
+To rebuild the table without the angular archive, retain the three control
+files and run the following from the root with SciPy 1.18.1.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 analysis/bellissard_size_counts.py --recompute | diff -u data/bellissard_local/plateau_sizes.csv -
+```
+
+[The inertia solver](../../analysis/graphene_inertia.py) constructs open disks
+with one orbital per site, decay length 0.03a and a three-dimensional cutoff
+of 2.05a. It counts negative eigenvalues of each shifted matrix by block
+factorization in x and y strips of widths 2.05a and 2.31a, respectively.
+The original counts agree in both orderings (Linux x86-64, Python 3.13.5,
+NumPy 2.5.5, SciPy 1.18.1). The archived-data check also runs with Python
+3.14.6, NumPy 2.4.6 and SciPy 1.18.1. No random seed is needed.
