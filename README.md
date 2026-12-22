@@ -33,6 +33,7 @@ python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
 python3 analysis/graphene_ids.py
 python3 analysis/graphene_labels.py
+python3 analysis/graphene_sheet.py
 python3 analysis/graphene_check.py
 ```
 
@@ -41,6 +42,8 @@ python3 analysis/graphene_check.py
 [Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S9.
 
 [Counts relative to neutrality](data/angular/README.md#counts-relative-to-neutrality) covers the comparison of two-spin spacings with candidate gap labels, translations and angular controls in Figs. 7 and S10.
+
+[Matched monolayers](data/angular/README.md#matched-monolayers) describes the isolated-sheet inputs, spin lists and exposed-area controls for Figs. 8 and S11.
 
 ### Geometry and tight-binding calculations
 

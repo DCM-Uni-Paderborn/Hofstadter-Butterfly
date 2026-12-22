@@ -107,8 +107,54 @@ def check_labels():
     ) == (999, 2, 74)
 
 
+def check_sheets():
+    rows = read("sheet_series")
+    assert len(rows) == 3 * 16 * 17
+    for r in rows:
+        assert 19 <= int(r["angles"]) <= 33
+    shared = {
+        r["test"]: (float(r["rank"]), int(r["controls_ge"]))
+        for r in read("sheet_comparison")
+        if r["group"] == "joint"
+    }
+    for test, rank, controls in [
+        ("cell", 0.526, 31),
+        ("area", 0.593, 12),
+        ("sheet", 0.613, 7),
+        ("sharp", 0.583, 12),
+        ("narrow", 0.609, 8),
+        ("wide", 0.638, 2),
+        ("minus", 0.564, 23),
+        ("plus", 0.618, 5),
+        ("fixed", 0.622, 4),
+        ("two", 0.585, 9),
+        ("double", 0.697, 1),
+    ]:
+        observed, count = shared[test]
+        assert abs(observed - rank) < 0.000501 and count == controls
+    for n, basis, rank in [
+        ("25", "SZV", 0.613),
+        ("50", "SZV", 0.651),
+        ("25", "DZVP", 0.636),
+    ]:
+        best = max(
+            (
+                r
+                for r in rows
+                if r["test"] == "sheet"
+                and float(r["d"]) == 2.2
+                and r["size"] == n
+                and r["basis"] == basis
+            ),
+            key=lambda r: float(r["rank"]),
+        )
+        assert best["triple"] == "-3 3 1" and int(best["angles"]) == 30
+        assert abs(float(best["rank"]) - rank) < 0.000501
+
+
 def main():
     check_labels()
+    check_sheets()
     check_rotation()
     groups = inventory()
     sel = samples(groups)

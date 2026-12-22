@@ -14,6 +14,7 @@ python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
 python3 analysis/graphene_ids.py
 python3 analysis/graphene_labels.py
+python3 analysis/graphene_sheet.py
 python3 analysis/graphene_check.py
 ```
 
@@ -33,6 +34,7 @@ PDF metadata or fonts are not changes in the underlying observables.
 | Cumulative distributions and isolated reference | graphene_figures.py | graphene_counts.pdf |
 | Smaller-cell survey and basis comparison | graphene_figures.py | graphene_survey.pdf, graphene_basis.pdf |
 | Monolayer controls | graphene_figures.py calls plot_dft_references.py | graphene_mono.pdf |
+| Matched sheets and exposed-area correction | graphene_sheet.py | graphene_sheet.pdf, graphene_sheet_survey.pdf |
 | Disk distances and isolated comparison | graphene_distances.py | model.csv |
 
 The geometry illustration uses the 2.15 angstrom input series. The five
@@ -106,6 +108,74 @@ occupation factors enter the count.
   match or exceed the observed score. The 999 draws of each type use the
   same order across series (NumPy PCG64, seed 42). These are sensitivity
   checks, not independent samples of a gap probability.
+
+## Matched monolayers
+
+Run `python3 analysis/graphene_sheet.py` for Figs. 8 and S11 and Table S6.
+The comparison uses all 16 series, not the nine DOS curves in Fig. S5.
+For each series [matched_sheets.csv](matched_sheets.csv) identifies the
+bilayer source and angle index, carbon count, orbitals per spin, SCF steps, total
+and Fermi energies and SHA-256 digests of the two atom-list PDOS files.
+Each array in [matched_sheets.npz](../dft_audit/matched_sheets.npz) is
+indexed by spin (alpha, beta), orbital and field (eigenvalue in hartree,
+occupation). The key gives basis, in-plane size and parent separation,
+e.g. `SZV_50_2.20`. Both spins have the same Fermi level.
+`SZV_25_2.15_outer` applies only at index 33 (49.8°), the one accepted
+bilayer with an outer SCF cycle. All other angles use the index 0 reference
+of the same series. Within each series all input variants have identical
+lower coordinates, cell and electronic settings apart from initial guesses,
+iteration limits and the outer cycle.
+
+- [sheet_series.csv](sheet_series.csv) compares the original filling
+  (`cell`), area rescaling alone (`area`) and subtraction followed by
+  rescaling (`sheet`). Each spectrum uses its own Fermi reference.
+  Evaluate the monolayer excess count at each bilayer spacing midpoint
+  by linear interpolation on a 0.25 meV grid. The Gaussian standard
+  deviation is 0.10 eV. Neither occupations nor projections enter. The code also
+  evaluates the Gaussian sum directly at the midpoints for all 3690 strips
+  of (−3, 3, 1) at 2.20 Å and checks that all maxima agree.
+- [sheet_comparison.csv](sheet_comparison.csv) repeats the best common
+  rank and translation count for each group above. The primary strip
+  keeps b spacings on either side in order of assigned filling.
+  Alternatives use a fixed full width b/carbon (`fixed`), one or 2b
+  spacings on either side (`two`, `double`), smoothing widths 0, 0.05 or
+  0.20 eV (`sharp`, `narrow`, `wide`) or add −0.10 or +0.10 eV to the
+  argument of the monolayer count (`minus`, `plus`). Each curve needs
+  at least 19 angles valid for all 16 series and all 41 shifts.
+  The primary assignments share 454 of the 462 original curve–angle
+  combinations. The `curve_angles` column gives the support of each test.
+  The ranks in Fig. S11(b) use the matched support on both sides.
+- [sheet_order.csv](sheet_order.csv) compares the three assignments under
+  the angular permutations and block permutations described above.
+
+### Repeating the isolated-sheet calculations
+
+Run `python3 analysis/graphene_sheet_inputs.py --extract inputs` in a fresh
+checkout. This reads the 16 verified 30° inputs and the 49.8° variant from
+[inputs.npz](../dft_audit/inputs.npz) and preserves the CP2K input and
+cell files byte for byte. Only the atom count and list change. The first
+1250 or 5000 atoms are the entire lower sheet. The script keeps their
+original coordinate records and removes the upper carbon and hydrogen
+atoms. No relaxation or extra vacuum is applied.
+
+In each new directory run `cp2k.psmp -i input_proj_dos.inp -o sheet.out`
+under MPI with CP2K 2023.1. Use 32 ranks and one thread for 25 SZV and
+64 ranks with two threads each for 25 DZVP and 50 SZV. Use single-threaded
+BLAS and no initial restart files. The 50 SZV and outer-cycle inputs
+request a restart, so CP2K falls back to atomic densities. File checksums
+(SHA-256) for these runs are
+
+```text
+686dd72e7601ee41d4a173e4c7c3946f1e750f03095090f44d3821c180a81a61  BASIS_MOLOPT
+5b76a7b1653c41c67a38cc466c275cef47c9f3263e116bd08b38f838e475e545  GTH_POTENTIALS
+1f5041914fb3a7fa6c97602d82da6cb9129c1c1dba675db23522de9c2837dafd  dftd3.dat
+```
+
+After all 17 runs, `python3 analysis/graphene_sheet_inputs.py --collect inputs`
+checks inputs, convergence, electron counts, state lists against the
+carbon-kind outputs and normalization of the projections. This command
+replaces the matched archive and inventory in the checkout. Rerun
+`python3 analysis/graphene_sheet.py` to compare with the stored tables.
 
 ## State counting near a commensurate rotation
 
@@ -240,8 +310,9 @@ The nine spin-resolved binned DOS arrays in monolayer_spectra.npz use the
 original energy, density and integrated density columns for each spin.
 monolayer_geometries.npz provides cells and coordinates for sizes 4 and 10
 from the available outputs. Larger sizes are supplied labels. Original
-monolayer input decks were not available. The monolayer figure is a
-postprocessing control, not an independent rerun or a subtraction.
+input decks for these nine monolayers were not available. Fig. S5 uses
+only the binned data. The separate matched calculations above use
+reconstructed inputs and individual levels.
 
 ## Table conventions
 
