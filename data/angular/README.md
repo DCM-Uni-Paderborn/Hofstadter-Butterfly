@@ -11,6 +11,7 @@ python3 analysis/make_figures.py
 python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
+python3 analysis/graphene_ids.py
 python3 analysis/graphene_check.py
 ```
 
@@ -38,6 +39,59 @@ disk series are in ../tb_reproduction. The isolated disk spectrum in
 See the [main guide](../../README.md) for the all-pairs Hamiltonian and
 the [model guide](../bellissard_local/README.md) for regenerating the control.
 The model uses all 3020 eigenvalues and units of nearest-neighbor hopping.
+
+## State counting near a commensurate rotation
+
+Run `python3 analysis/graphene_ids.py` from the root to check the archived
+values and draw `figures/graphene_ids.pdf`. Units are the intralayer
+nearest-neighbor spacing a and hopping t. The decay length is 0.03a.
+The centered count is the fraction below a threshold minus 1/2, not the
+change from an isolated disk or a projected DFT weight.
+
+- Fig. 6(a) uses `../bellissard_butterfly/DOS_IDS_d0.97.npz` (0.02t Gaussian).
+  Panels (b,c) use sorted eigenvalues in `R25_d0.97_xi0.03_n241.npz` in the
+  same directory. Plot rank j divided by 3020 minus 1/2 for spacings of at
+  least 0.04t with midpoint in [2.4,4]t. The spacing at 38.25 degrees follows
+  level 2809. The 0.99 series is a counting control. See the [geometry and
+  eigensolver instructions](../bellissard_local/README.md#reproduction-from-geometry).
+- Eq. (8) and Fig. 6(c,d) use `label` in `graphene_ids.py`. The two
+  triples (1,0,2) and (-1,3,1) intersect at arccos(11/14). Panel (d) compares
+  each finite count with (1,0,2) at the same angle. The intersection alone
+  cannot select a unique triple.
+- Fig. 6(d), Table S4 and Sec. S7 use [ids_counts.csv](ids_counts.csv).
+  Each row records R/a, angle in degrees, d/a, total sites M and three
+  thresholds x in units of t followed by the corresponding raw counts.
+  For the table take count2 and count3 minus count1 at 0.97 for the exact
+  angle and 38.25 degrees. The script constructs the exact angle before
+  rounding it for CSV output. The other rows test the choice of angle,
+  separation and radius. Each layer has the two-site basis of Sec. S7.
+- [ids_bands.csv](ids_bands.csv) gives the periodic control at the exact
+  angle. For each d/a, vertical in-plane shift along y in units of a and
+  mesh size q, the last four fields give max band 26, min band 27, their
+  signed separation (27 minus 26) and the per-edge mesh error bound in
+  units of t. Use q=192 for the reported values. Negative means overlap.
+  The translations, basis and Bloch sums are in `graphene_bands.py`.
+  Both new solvers omit terms beyond 2.05a. No precomputed Hamiltonian
+  or private inputs are needed.
+
+To recompute the raw tables and repeat the independent strip ordering,
+run the following in a fresh clone. Reduce the worker count on small hosts.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 analysis/graphene_inertia.py --workers 12
+python3 analysis/graphene_inertia.py --axis 1 --workers 10 --out transverse.csv
+cmp data/angular/ids_counts.csv transverse.csv
+python3 analysis/graphene_bands.py
+python3 analysis/graphene_ids.py
+```
+
+The two decompositions (strip widths 2.05a and 2.31a) gave identical
+integer counts on x86-64 Linux, Python 3.13.5, NumPy 2.5.5 and SciPy 1.18.1.
+Use this SciPy version for the symmetric indefinite LAPACK solve.
+The Bloch calculation and figure used Python 3.14.6, NumPy 2.4.6 and
+Matplotlib 3.10.9. Compare floating-point results at reported precision.
+A finite-disk spacing is not an assertion of a gap for every registry.
 
 ## Rotation increments and the scaling test
 

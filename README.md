@@ -27,8 +27,11 @@ python3 analysis/graphene_inputs.py
 python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
+python3 analysis/graphene_ids.py
 python3 analysis/graphene_check.py
 ```
+
+[State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. 6, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
 
 ### Geometry and tight-binding calculations
 
