@@ -1,7 +1,7 @@
 # From Bellissard's gap labeling to atomistic quasiperiodic bilayers
 
 Run the commands below from the [repository root](../../). The numerical inputs,
-scripts and checks cover all five figures and both numerical tables in the
+scripts and checks cover all six figures and both numerical tables in the
 CML and arXiv versions. The third table summarizes theoretical criteria.
 The geometries are deterministic. The sparse eigensolver uses a fixed seed.
 
@@ -17,6 +17,7 @@ python3 analysis/bellissard_response.py
 python3 analysis/bellissard_butterfly.py --plot-only
 python3 analysis/bellissard_size_counts.py | diff -u data/bellissard_local/plateau_sizes.csv -
 python3 analysis/bellissard_spatial_plot.py
+python3 analysis/bellissard_slide_plot.py
 ```
 
 The first command after directory creation regenerates three figures and
@@ -27,6 +28,7 @@ refreshes the derived files in [bellissard_butterfly](../bellissard_butterfly/).
 The first two scripts write plots to `figures/`. The third checks the
 30-degree size series against the archived table. It needs SciPy 1.18.1.
 The fourth produces the spatial comparison in `figures/`.
+The fifth checks the sliding data and draws the transport figure.
 Use a disposable checkout if you want to compare to the unmodified archive. Keep Python assertions enabled.
 
 ## Reproduction from geometry
@@ -49,6 +51,8 @@ python3 analysis/bellissard_response.py
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_size_counts.py --recompute > data/bellissard_local/plateau_sizes.csv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_spatial.py --out data/bellissard_local/spatial
 python3 analysis/bellissard_spatial_plot.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analysis/bellissard_slide.py --workers 4
+python3 analysis/bellissard_slide_plot.py
 ```
 
 The new window and angular calculations used Python 3.12.4, NumPy 2.1.3 and
@@ -207,3 +211,51 @@ reported in the paper. Nearly degenerate vectors can rotate between runs.
   basis. The states are extended by zero to R + 3a. No second eigensolve
   on the enlarged disk is involved. At R/a = 75, 100, 150 the cluster
   gives 1.2e-3, 1.2e-6 and 9.5e-11 to two significant digits.
+
+## Commensurate sliding pump
+
+**CML Fig. 6.1, arXiv Fig. 6 and Section 6.** The [solver](../../analysis/bellissard_slide.py)
+generates all geometry, hopping and quadrature inputs internally. The last
+two commands used Python 3.13.5 and NumPy 2.4.2 for the calculation and
+Python 3.14 with NumPy 2.4.6 and Matplotlib 3.10.9 for the
+[plot and checks](../../analysis/bellissard_slide_plot.py). Use `--part gap`
+or `--part pump` to repeat just the adaptive bound or the transport analysis.
+Use `--out tmp/slide` to keep the archived numbers unchanged. Worker count
+affects throughput only. Compare at the precision given in the paper.
+
+Lengths are in nearest-neighbor distances and energies in nearest-neighbor
+hoppings. The unit cell contains seven honeycomb primitive cells per layer.
+The bottom and top layers are numbered 0 and 1 in the files. Indices
+`current` (row) and `slide` (column) start at zero. The cell vectors are
+rows in the code, columns in the paper. All runs start with a common A site
+unless both components of the upper displacement are specified.
+
+- [Band edges](slide/edges.csv) give ranges of bands 23 and 24 at every
+  displacement for meshes 24² × 48 and 48² × 96, the direct separation and
+  the mean upper-layer occupation. The periodic endpoint in (a) repeats s=0.
+- [Adaptive cover](slide/cover.csv) groups accepted boxes by reciprocal
+  and slide subdivisions. The center margin about 2.34 is reduced by the
+  absolute row bound and 1e-8. Box volumes sum to one. The solver checks
+  the eigensystem residual and orthogonality at each center. This is a
+  floating-point calculation, not directed interval arithmetic.
+- [Controls](slide/controls.csv) give the band extrema and minimum direct
+  separation on 96² meshes at the displaced registry and at the two
+  weaker-coupling registries for rank 26. Negative bottom minus top
+  demonstrates overlap even without a mesh bound.
+- [Tensors](slide/tensor.csv) give averages of signed plaquette sums and
+  Wilson windings for transverse fractions 0, 1/6, 1/3, 1/2 and 0.72. Each
+  must agree to 1e-9 with the same integer. The diagnostics include minimum
+  singular value, largest absolute flux and phase increment (radians) and
+  maximum entrywise projector mismatch after endpoint sewing. The [loops](slide/loops.csv)
+  give unwrapped phase changes in turns for transverse fraction zero in (b).
+- [Electronic charge](slide/charge.csv) in (c,d) averages the unwrapped
+  increments over all transverse strings. The rigid term integrates the
+  moving population by trapezoidal quadrature. The [filled control](slide/filled.csv)
+  checks the embedding phase with every site occupied. These are signed
+  charges in units of positive e, without an ionic current.
+
+The plot script checks both tensors against the integer layer-translation
+identity. The centered filling is 23/28 − 1/2 = 9/28. Substitution of
+cos θ = 11/14 and sin θ = 5√3/14 gives 14n + 11m + 5k = 18 in the article's
+gap-label convention. No continuation of the pump to arbitrary offsets
+or incommensurate angles is assumed.
