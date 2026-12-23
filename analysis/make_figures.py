@@ -1,4 +1,4 @@
-"""Create publication figures without altering the supplied DFT image data."""
+"""Plot the bilayer geometry, atom counts and tight-binding spectra."""
 from pathlib import Path
 import csv
 import json
@@ -7,7 +7,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import Normalize
-from PIL import Image
+from graphene_inputs import DATA, cases, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / 'figures'
@@ -16,22 +16,45 @@ plt.rcParams.update({'font.family':'DejaVu Sans','font.size':8,
  'axes.labelsize':8,'axes.titlesize':9,'xtick.labelsize':7,'ytick.labelsize':7,
  'legend.fontsize':7,'pdf.fonttype':42,'ps.fonttype':42,'axes.linewidth':0.6})
 
-def xyz(path):
-    rows=path.read_text().splitlines()[2:]
-    return np.array([r.split()[0] for r in rows]), np.array([[float(v) for v in r.split()[1:4]] for r in rows])
+def geometries():
+    series = "SZV/IL_25_z2-15"
+    rows = [row for _, row in cases() if row["series"] == series]
+    rows.sort(key=lambda row: float(row["angle_deg"]))
+    angles = [float(row["angle_deg"]) for row in rows]
+    if angles != [round(30 + 0.6 * i, 1) for i in range(51)]:
+        raise ValueError(f"Incomplete or inconsistent angle series: {series}")
+    with np.load(DATA / "inputs.npz", allow_pickle=False) as archive:
+        for angle, row in zip(angles, rows):
+            key = row["xyz_sha256"]
+            raw = archive[key].tobytes()
+            verify(raw, key)
+            lines = raw.decode().splitlines()
+            atoms = [line.split() for line in lines[2:]]
+            if len(atoms) != int(lines[0]):
+                raise ValueError(f"Incorrect atom count at {angle} degrees")
+            yield angle, np.array([a[0] for a in atoms]), np.array(
+                [a[1:4] for a in atoms], dtype=float
+            )
 
-records=[]
-files=sorted((ROOT/'data/structures_d2p15').glob('*/atoms.xyz'),key=lambda p:float(p.parent.name.split('angle_')[1]))
-for f in files:
-    el,p=xyz(f)
-    records.append({'theta_deg':float(f.parent.name.split('angle_')[1]),'total':len(p),
-     'bottom_C':int(np.sum(p[:,2]==0)),'top_C':int(np.sum((p[:,2]>0)&(el=='C'))),
-     'top_H':int(np.sum(el=='H'))})
+
+records = []
+for angle, elements, positions in geometries():
+    z = positions[:, 2]
+    records.append({
+        "theta_deg": angle,
+        "total": len(z),
+        "bottom_C": int(np.sum(z == 0)),
+        "top_C": int(np.sum((z > 0) & (elements == "C"))),
+        "top_H": int(np.sum(elements == "H")),
+    })
+    if angle == 45.0:
+        el, p = elements, positions
+
 with (ROOT/'data/geometry_counts.csv').open('w') as out:
     writer=csv.DictWriter(out,fieldnames=records[0].keys());writer.writeheader();writer.writerows(records)
 
 fig,ax=plt.subplots(1,2,figsize=(3.4,2.0),gridspec_kw={'width_ratios':[1.65,1]},layout='constrained')
-el,p=xyz(files[25]);low=p[:,2]==0;top=(p[:,2]>0)&(el=='C');hyd=el=='H'
+low=p[:,2]==0;top=(p[:,2]>0)&(el=='C');hyd=el=='H'
 ax[0].scatter(p[low,0]/10,p[low,1]/10,s=.45,c='#777777',label='lower C',rasterized=True)
 ax[0].scatter(p[top,0]/10,p[top,1]/10,s=.5,c='#0072B2',label='upper C',rasterized=True)
 ax[0].scatter(p[hyd,0]/10,p[hyd,1]/10,s=2.5,c='#D55E00',label='edge H',rasterized=True)
@@ -45,17 +68,14 @@ rot=np.array([[np.cos(np.pi/4),-np.sin(np.pi/4)],[np.sin(np.pi/4),np.cos(np.pi/4
 ax[1].scatter(P[:,0],P[:,1],s=3,c='#777777');ax[1].scatter(Q[:,0],Q[:,1],s=3,c='#0072B2')
 ax[1].add_patch(plt.Circle((0,0),R,fill=False,color='black',lw=.6));ax[1].set_aspect('equal');ax[1].axis('off')
 ax[1].set_title('(b) Model',loc='left');ax[1].text(.5,-.04,'Coincident disks\n(schematic)',ha='center',va='top',transform=ax[1].transAxes)
-fig.savefig(FIG/'geometry.pdf');plt.close(fig)
+fig.savefig(FIG/'graphene_geometry.pdf');plt.close(fig)
 
 fig,axes=plt.subplots(1,2,figsize=(6.8,2.2),layout='constrained')
 th=[r['theta_deg'] for r in records]
 axes[0].plot(th,[r['top_C'] for r in records],'.-',ms=3,lw=.7,color='#0072B2');axes[0].set_ylabel('Upper-layer C atoms')
 axes[1].plot(th,[r['top_H'] for r in records],'.-',ms=3,lw=.7,color='#D55E00');axes[1].set_ylabel('Terminating H atoms')
 for i,a in enumerate(axes):a.set_xlabel(r'$\theta$ (deg)');a.set_title(f'({chr(97+i)})',loc='left');a.grid(alpha=.15)
-fig.savefig(FIG/'geometry_counts.pdf');plt.close(fig)
-
-from assemble_dft_panels import assemble
-assemble()
+fig.savefig(FIG/'graphene_geometry_counts.pdf');plt.close(fig)
 
 def tb_dos(file):
     data=np.load(file);positive=data['theta'];es=data['eigenvalues']
@@ -81,7 +101,7 @@ if all(p.exists() for p in tbfiles):
         ax.set_title(f'({chr(97+i)}) $d/a={float(data["d"]):.2f}$',loc='left')
         report.append({'d':float(data['d']),'dimension':len(data['eigenvalues'][0]),'sigma':float(sigma),'min':float(grid.min()),'max':float(grid.max()),'max_dos':float(rho.max())})
     fig.colorbar(im,ax=axes,label=r'$t_{\rm nn}\rho(E)$',shrink=.86,pad=.015,extend='max')
-    fig.savefig(FIG/'tb_main.pdf',dpi=400);plt.close(fig)
+    fig.savefig(FIG/'graphene_tb_main.pdf',dpi=400);plt.close(fig)
     (ROOT/'data/tb_rendering.json').write_text(json.dumps(report,indent=2))
 
 rangefiles=[ROOT/f'data/tb_reproduction/R25_d0.97_xi{xi}.npz' for xi in ['0.03','0.1','0.3']]
@@ -95,5 +115,4 @@ if all(p.exists() for p in rangefiles):
         if i==0:ax.set_ylabel(r'$E/t_{\rm nn}$')
         ax.set_title(rf'({chr(97+i)}) $\xi/a={float(data["xi"]):g}$',loc='left')
     fig.colorbar(im,ax=axes,label=r'$t_{\rm nn}\rho(E)$',shrink=.86,pad=.015,extend='max')
-    fig.savefig(FIG/'tb_range.pdf',dpi=400);plt.close(fig)
-print('Figures built; DFT panels are unchanged source images.')
+    fig.savefig(FIG/'graphene_tb_range.pdf',dpi=400);plt.close(fig)

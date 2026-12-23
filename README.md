@@ -1,10 +1,15 @@
 # Hofstadter Butterfly
 
-This repository contains the inputs, numerical results and analysis scripts for the twisted-graphene study and the Bellissard perspective. Run the commands from the repository root with Python, NumPy, SciPy, Matplotlib and Pillow. Generated figures and typeset tables stay local.
+The archived spectra, inputs and Python scripts reproduce 25 figures and the numerical tables of two papers. Run either sequence below from the root of a fresh checkout. Neither requires new electronic-structure calculations. The scripts write the publication figures to `figures/` and refresh numerical tables in `data/`.
+
+| Study | Figures | Reproduction guide |
+|---|---|---|
+| *From Bellissard's gap labeling to atomistic quasiperiodic bilayers* | 6 shared by the CML and arXiv versions | [Models, figures and numerical tables](data/bellissard_local/README.md) |
+| *Interlayer coupling controls angular spectral reconstruction in twisted graphene* | 6 in the article and 13 in the Supplemental Material | [Atomistic inputs, figures and tables](data/angular/README.md) |
+
+The analysis was tested with Python 3.14.6, NumPy 2.4.6, SciPy 1.18.1 and Matplotlib 3.10.9. For the original Bellissard butterfly layout, run `bellissard_butterfly.py` with Matplotlib 3.11.2. The [Bellissard guide](data/bellissard_local/README.md#reproduction-from-geometry) describes the separate eigensolver environment.
 
 ## Bellissard perspective
-
-The [reproduction guide](data/bellissard_local/README.md) for *From Bellissard's gap labeling to atomistic quasiperiodic bilayers* maps the figures and numerical tables to their data in both the CML and arXiv versions. It also gives the [full sequence starting from the model geometry](data/bellissard_local/README.md#reproduction-from-geometry).
 
 To regenerate the six figures and check the fixed-window counts, run
 
@@ -26,10 +31,12 @@ python3 analysis/bellissard_slide_plot.py
 
 ## Twisted graphene
 
-The study *Interlayer coupling controls angular spectral reconstruction in twisted graphene* uses both spin channels. See the [complete figure and table guide](data/angular/README.md) for reproduction from the archived states, the 808 original CP2K input sets and the limits of independent reruns.
+To reproduce the article and Supplemental Material from both spin channels and the archived model spectra, run
 
 ```sh
 python3 analysis/graphene_inputs.py
+python3 analysis/check_model.py
+python3 analysis/make_figures.py
 python3 analysis/graphene_distances.py
 python3 analysis/graphene_figures.py
 python3 analysis/graphene_rotation.py
@@ -39,24 +46,13 @@ python3 analysis/graphene_sheet.py
 python3 analysis/graphene_check.py
 ```
 
-[State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. S9, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
+The [figure and table index](data/angular/README.md#figure-and-table-sources) lists the output for each result. The first command verifies all 808 bilayer input sets in [inputs.npz](data/dft_audit/inputs.npz). The geometry plots read the 51 configurations at 2.15 Å directly from this archive.
 
-[Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S10.
+For independent CP2K calculations, see [extracting the bilayer inputs](data/angular/README.md#atomistic-data) and [reconstructing the 17 matched monolayers](data/angular/README.md#repeating-the-isolated-sheet-calculations). The original bilayer wavefunction restarts and the inputs for the nine older monolayer spectra in Fig. S5 were unavailable. The archived spin-resolved spectra suffice to reproduce that figure.
 
-[Counts relative to neutrality](data/angular/README.md#counts-relative-to-neutrality) covers the comparison of two-spin spacings with candidate gap labels, translations and angular controls in Figs. 6(a,b), S11 and S12(a).
+### Tight-binding calculations
 
-[Matched monolayers](data/angular/README.md#matched-monolayers) describes the isolated-sheet inputs, spin lists and exposed-area controls for Figs. 6(c–e), S12(b) and S13.
-
-### Geometry and tight-binding calculations
-
-[The 51 configurations](data/structures_d2p15/) supply coordinates, cells and CP2K inputs at a layer separation of 2.15 angstrom. The [13 original image panels](data/original_panels/) are inputs to [the DFT panel script](analysis/assemble_dft_panels.py). These panels and the earlier single-spin replot are historical comparisons only. The article and supplement use the new two-spin reconstructions throughout.
-
-```sh
-python3 analysis/check_model.py
-python3 analysis/make_figures.py
-```
-
-These commands check the [five archived eigenvalue series](data/tb_reproduction/) and generate the geometry, site counts, DFT panels and tight-binding plots. The scripts update [the model checks](data/model_checks.json), [geometry counts](data/geometry_counts.csv) and [rendering parameters](data/tb_rendering.json). To generate only the image panels, run `python3 analysis/assemble_dft_panels.py`.
+The [five eigenvalue series](data/tb_reproduction/) underlie the [model checks](data/model_checks.json) and [rendering parameters](data/tb_rendering.json).
 
 For fresh eigenvalues, copy [analysis](analysis/) into an empty working directory and run the following there. Existing spectra are reused.
 
@@ -69,5 +65,3 @@ python3 analysis/reproduce_tb.py --distances 0.97 --xi 0.3
 The tight-binding code implements the supplied all-pairs exponential-hopping model, divided by its nearest-neighbor intralayer hopping. It is not a fitted graphene Hamiltonian. The small raw scale exp(-1/0.03) is handled by an exact energy and DOS change of variables. No electronvolt conversion, topological index, or bulk convergence is inferred from it.
 
 The checks in `data/model_checks.json` validate exact energy rescaling, angle-reflection symmetry, the DOS Jacobian, sorted finite eigenvalues, and zero matrix trace. They do not validate the DFT data or establish a topological gap.
-
-The plotting and archive checks were run with Python 3.14.6, NumPy 2.4.6, SciPy 1.18.1, Matplotlib 3.10.9 and Pillow 12.2.0. The [Bellissard guide](data/bellissard_local/README.md) lists the separate eigensolver environment.

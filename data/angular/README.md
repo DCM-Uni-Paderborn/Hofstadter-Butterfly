@@ -1,7 +1,7 @@
 # Angular spectral reconstruction in twisted graphene
 
 Run from the repository root in a fresh checkout. Tested with Python 3.14.6,
-NumPy 2.4.6, SciPy 1.18.1, Matplotlib 3.10.9 and Pillow 12.2.0. The angular
+NumPy 2.4.6, SciPy 1.18.1 and Matplotlib 3.10.9. The angular
 permutations use a fixed seed. No external download or new electronic-structure
 calculation is needed.
 
@@ -25,19 +25,35 @@ PDF metadata or fonts are not changes in the underlying observables.
 
 ## Figure and table sources
 
-| Content | Script in analysis/ | Output in figures/ or data/angular/ |
-|---|---|---|
-| Geometries and atom counts | make_figures.py | geometry.pdf, geometry_counts.pdf, ../geometry_counts.csv in data/ |
-| 50 by 50 lower-layer maps | graphene_figures.py | graphene_maps.pdf |
-| Distance trends, size, basis and coverage | graphene_distances.py and graphene_figures.py | graphene_angles.pdf, distances.csv, coverage.csv, angles.csv |
-| Model maps and range dependence | make_figures.py | tb_main.pdf, tb_range.pdf |
-| Cumulative distributions and isolated reference | graphene_figures.py | graphene_counts.pdf |
-| Smaller-cell survey and basis comparison | graphene_figures.py | graphene_survey.pdf, graphene_basis.pdf |
-| Monolayer controls | graphene_figures.py calls plot_dft_references.py | graphene_mono.pdf |
-| Filling curves, translated controls and matched sheets | graphene_sheet.py | graphene_fillings.pdf, graphene_shifts.pdf, graphene_sheet_survey.pdf |
-| Disk distances and isolated comparison | graphene_distances.py | model.csv |
+The PDFs in `figures/` have the same names as in the article and supplement.
+The table references below link to the numerical data before rounding.
 
-The geometry illustration uses the 2.15 angstrom input series. The five
+| Result | Script in `analysis/` | Figure or numerical source |
+|---|---|---|
+| Figs. 1, S1 · Geometry and atom counts | make_figures.py | graphene_geometry.pdf, graphene_geometry_counts.pdf, [counts](../geometry_counts.csv) |
+| Figs. 2, S8 · Layer spectra and energy ranks | graphene_figures.py | graphene_maps.pdf, graphene_ranks.pdf |
+| Fig. 3 · Spectral distances | graphene_distances.py and graphene_figures.py | graphene_angles.pdf, [disk distances](model.csv) |
+| Figs. 4, S2 · Rotation increments | graphene_rotation.py | graphene_rotation.pdf, graphene_rotation_checks.pdf |
+| Figs. 5, S6 · Model spectra and hopping range | make_figures.py | graphene_tb_main.pdf, graphene_tb_range.pdf |
+| Figs. 6, S12, S13 · Filling curves and matched sheets | graphene_sheet.py | graphene_fillings.pdf, graphene_shifts.pdf, graphene_sheet_survey.pdf |
+| Figs. S3, S4 · Cell size and basis | graphene_figures.py | graphene_survey.pdf, graphene_basis.pdf |
+| Fig. S5 · Monolayer spectra | graphene_figures.py calls plot_dft_references.py | graphene_mono.pdf |
+| Fig. S7 · Cumulative distributions | graphene_figures.py | graphene_counts.pdf |
+| Fig. S9 · State counts near a commensurate rotation | graphene_ids.py | graphene_ids.pdf |
+| Fig. S10 · Opposite angular offsets | graphene_figures.py calls graphene_levels.py | graphene_offsets.pdf |
+| Fig. S11 · Ranks of candidate labels | graphene_labels.py | graphene_label_scores.pdf |
+| Tables S1, S2 · Series and sensitivity | graphene_distances.py | [distances](distances.csv), [coverage](coverage.csv), [angles](angles.csv) |
+| Table S3 · Distance ratios | graphene_rotation.py | [rotation](rotation.csv), [controls](rotation_controls.csv) |
+| Table S4 · Disk counts | graphene_ids.py | [counts](ids_counts.csv) |
+| Table S5 · Translations | graphene_labels.py | [shift controls](label_controls.csv) |
+| Table S6 · Monolayer correction | graphene_sheet.py | [matched comparisons](sheet_comparison.csv) |
+
+For Figs. 1 and S1, `make_figures.py` selects the 51 angles of
+`SZV/IL_25_z2-15` from [the inventory](../dft_audit/calculations.csv).
+It verifies each coordinate file in [the input archive](../dft_audit/inputs.npz)
+against its SHA-256 digest and uses the 45° structure for Fig. 1(a).
+For calculations, extract the [angle-specific CP2K inputs](#atomistic-data)
+to retain the original restart and convergence settings. The five
 disk series are in ../tb_reproduction. The isolated disk spectrum in
 ../bellissard_robustness/R25_controls.npz is checked for identical sites.
 See the [main guide](../../README.md) for the all-pairs Hamiltonian and
