@@ -256,37 +256,20 @@ def overlay(ax):
     )
 
 
-def figures(spectra, triples, scores):
-    keys = list(spectra)
+def translated(ax, keys, triples, scores):
+    """Use the full whole-cell support before matching monolayer references."""
     sizes = [keys.index(k) for k in PAIRS[0]]
     lead = np.flatnonzero((triples == LEAD).all(1)).item()
-    fig = plt.figure(figsize=(7.1, 2.55), layout="constrained")
-    grid = fig.add_gridspec(1, 4, width_ratios=[1, 1, 0.05, 1.14])
-    for i, (s, n) in enumerate(zip(sizes, (25, 50))):
-        ax = fig.add_subplot(grid[i])
-        image = spacing_map(
-            ax, spectra[keys[s]], (-0.080, 0.002), 160, LogNorm(0.5, 100)
-        )
-        overlay(ax)
-        ax.set_title(f"({'ab'[i]})  {n} × {n}", loc="left")
-        if i:
-            ax.set(ylabel="", yticklabels=[])
-    bar = fig.colorbar(
-        image, cax=fig.add_subplot(grid[2]), extend="both", ticks=[0.5, 2, 10, 50, 100]
-    )
-    bar.ax.set_yticklabels(["0.5", "2", "10", "50", "100"])
-    bar.set_label("Spacing (meV)")
-    ax = fig.add_subplot(grid[3])
     ax.axhline(0.5, ls=":", lw=0.8, color=".4")
     ax.axvline(0, ls="--", lw=0.8, color=".4")
     for s, colour, marker in zip(sizes, (RUST, BLUE), ("o", "s")):
         n = keys[s][0]
-        y = scores[0, s, lead]
+        y = scores[s, lead]
         ax.plot(
             SHIFTS, y, color=colour, marker=marker, ms=2.1, lw=1, label=f"{n} × {n}"
         )
         ax.plot(0, y[ZERO], marker, color=colour, mec="white", mew=0.7, ms=5.5)
-    ax.set_title("(c)  Translated curves", loc="left")
+    ax.set_title("(a)  3.00 Å, fixed curve", loc="left")
     ax.set(
         xlabel=r"Shift in $\nu$ ($10^{-3}$)",
         ylabel="Mean rank",
@@ -295,9 +278,10 @@ def figures(spectra, triples, scores):
         xticks=[-20, -10, 0, 10, 20],
     )
     ax.legend(loc="upper left", frameon=False, fontsize=7.4)
-    fig.savefig(FIG / "graphene_tracking.pdf", dpi=400, metadata={"CreationDate": None})
-    plt.close(fig)
 
+
+def figures(spectra, triples, scores):
+    keys = list(spectra)
     fig, ax = plt.subplots(figsize=(7.0, 4.4), layout="constrained")
     order = sorted(
         range(len(keys)), key=lambda i: (keys[i][0], keys[i][1] == "DZVP", keys[i][2])

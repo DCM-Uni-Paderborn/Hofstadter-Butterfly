@@ -1,4 +1,4 @@
-"""Reproduce Fig. 6 and check the state counts, gap labels and band edges."""
+"""Reproduce Fig. S9 and check the state counts, gap labels and band edges."""
 
 from pathlib import Path
 

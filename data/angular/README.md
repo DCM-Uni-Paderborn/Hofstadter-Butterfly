@@ -34,7 +34,7 @@ PDF metadata or fonts are not changes in the underlying observables.
 | Cumulative distributions and isolated reference | graphene_figures.py | graphene_counts.pdf |
 | Smaller-cell survey and basis comparison | graphene_figures.py | graphene_survey.pdf, graphene_basis.pdf |
 | Monolayer controls | graphene_figures.py calls plot_dft_references.py | graphene_mono.pdf |
-| Matched sheets and exposed-area correction | graphene_sheet.py | graphene_sheet.pdf, graphene_sheet_survey.pdf |
+| Filling curves, translated controls and matched sheets | graphene_sheet.py | graphene_fillings.pdf, graphene_shifts.pdf, graphene_sheet_survey.pdf |
 | Disk distances and isolated comparison | graphene_distances.py | model.csv |
 
 The geometry illustration uses the 2.15 angstrom input series. The five
@@ -61,7 +61,7 @@ one-based rank ceil(2 B p) at 700 bin centers from 0.43 to 0.50 with
 B = 4 C + H. Remove the median at each rank over the matched orientations.
 Columns 13 and 14 retain the direct count curves.
 
-For Fig. S9 the input [ids_fine.csv](ids_fine.csv) has one row per radius
+For Fig. S10 the input [ids_fine.csv](ids_fine.csv) has one row per radius
 and angle. The five N columns give raw counts below E/t = 2.900, 2.975,
 3.000, 3.025 and 3.100. The paired test uses 3.000 and the inner window
 uses N3025 minus N2975. The outer thresholds bound the inner counts.
@@ -78,7 +78,7 @@ python3 analysis/graphene_figures.py
 
 ## Counts relative to neutrality
 
-Run `python3 analysis/graphene_labels.py` from the root for Figs. 7 and S10.
+Run `python3 analysis/graphene_labels.py` from the root for Fig. S11 and Table S5.
 Add `--atlas` to plot all 16 series in `figures/graphene_spacing_atlas.pdf`.
 This step uses only the calculations table and the spin lists in
 [the electronic structure archive](../dft_audit/). No orbital weights or
@@ -93,7 +93,7 @@ occupation factors enter the count.
   spacing in each strip. The control column takes the median over the 40
   translations at each angle before taking the median over angles. The three
   widths use 2b, 2 and 4b spacings with b the nearest integer to carbon/1000.
-  Fig. 7 (`graphene_tracking.pdf`) shows both sizes at 3.00 Å. Fig. S10
+  Fig. S11
   (`graphene_label_scores.pdf`) uses the primary width for all 17 eligible
   curves and 16 series.
 - [label_controls.csv](label_controls.csv) repeats the curve selection
@@ -111,7 +111,18 @@ occupation factors enter the count.
 
 ## Matched monolayers
 
-Run `python3 analysis/graphene_sheet.py` for Figs. 8 and S11 and Table S6.
+Run `python3 analysis/graphene_sheet.py` for Figs. 6, S12 and S13 and Table S6.
+
+- Fig. 6 (`graphene_fillings.pdf`) combines both SZV spacing maps at 3.00 Å
+  with the three filling assignments at 2.20 Å. The maps use all available
+  angles at each size. The ranks use the 454 matched curve–angle pairs.
+- Fig. S12 (`graphene_shifts.pdf`) compares translations at fixed curve
+  (1, −1, −1) over 27 angles at 3.00 Å with a new selection at each shift
+  over all 17 curves at 2.20 Å. Panel (a) uses the original whole-cell
+  selection, panel (b) the matched subset as in Fig. 6(c–e).
+- Fig. S13 (`graphene_sheet_survey.pdf`) shows the reference counts and
+  the change in mean rank for the full series of separations.
+
 The comparison uses all 16 series, not the nine DOS curves in Fig. S5.
 For each series [matched_sheets.csv](matched_sheets.csv) identifies the
 bilayer source and angle index, carbon count, orbitals per spin, SCF steps, total
@@ -144,7 +155,7 @@ iteration limits and the outer cycle.
   at least 19 angles valid for all 16 series and all 41 shifts.
   The primary assignments share 454 of the 462 original curve–angle
   combinations. The `curve_angles` column gives the support of each test.
-  The ranks in Fig. S11(b) use the matched support on both sides.
+  The ranks in Fig. S13(b) use the matched support on both sides.
 - [sheet_order.csv](sheet_order.csv) compares the three assignments under
   the angular permutations and block permutations described above.
 
@@ -185,17 +196,17 @@ nearest-neighbor spacing a and hopping t. The decay length is 0.03a.
 The centered count is the fraction below a threshold minus 1/2, not the
 change from an isolated disk or a projected DFT weight.
 
-- Fig. 6(a) uses `../bellissard_butterfly/DOS_IDS_d0.97.npz` (0.02t Gaussian).
+- Fig. S9(a) uses `../bellissard_butterfly/DOS_IDS_d0.97.npz` (0.02t Gaussian).
   Panels (b,c) use sorted eigenvalues in `R25_d0.97_xi0.03_n241.npz` in the
   same directory. Plot rank j divided by 3020 minus 1/2 for spacings of at
   least 0.04t with midpoint in [2.4,4]t. The spacing at 38.25 degrees follows
   level 2809. The 0.99 series is a counting control. See the [geometry and
   eigensolver instructions](../bellissard_local/README.md#reproduction-from-geometry).
-- Eq. (8) and Fig. 6(c,d) use `label` in `graphene_ids.py`. The two
+- Eq. (8) and Fig. S9(c,d) use `label` in `graphene_ids.py`. The two
   triples (1,0,2) and (-1,3,1) intersect at arccos(11/14). Panel (d) compares
   each finite count with (1,0,2) at the same angle. The intersection alone
   cannot select a unique triple.
-- Fig. 6(d), Table S4 and Sec. S7 use [ids_counts.csv](ids_counts.csv).
+- Fig. S9(d), Table S4 and Sec. S7 use [ids_counts.csv](ids_counts.csv).
   Each row records R/a, angle in degrees, d/a, total sites M and three
   thresholds x in units of t followed by the corresponding raw counts.
   For the table take count2 and count3 minus count1 at 0.97 for the exact

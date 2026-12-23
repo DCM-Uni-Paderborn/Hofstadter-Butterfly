@@ -39,13 +39,13 @@ python3 analysis/graphene_sheet.py
 python3 analysis/graphene_check.py
 ```
 
-[State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. 6, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
+[State counting near a commensurate rotation](data/angular/README.md#state-counting-near-a-commensurate-rotation) covers Fig. S9, Table S4, the integer labels, the two strip factorizations and the 28-orbital Bloch calculation.
 
-[Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S9.
+[Unbroadened state counts](data/angular/README.md#unbroadened-spectra-and-paired-counts) documents the two-spin distributions, matched near-Fermi counts and paired angle scan for Figs. 2, S8 and S10.
 
-[Counts relative to neutrality](data/angular/README.md#counts-relative-to-neutrality) covers the comparison of two-spin spacings with candidate gap labels, translations and angular controls in Figs. 7 and S10.
+[Counts relative to neutrality](data/angular/README.md#counts-relative-to-neutrality) covers the comparison of two-spin spacings with candidate gap labels, translations and angular controls in Figs. 6(a,b), S11 and S12(a).
 
-[Matched monolayers](data/angular/README.md#matched-monolayers) describes the isolated-sheet inputs, spin lists and exposed-area controls for Figs. 8 and S11.
+[Matched monolayers](data/angular/README.md#matched-monolayers) describes the isolated-sheet inputs, spin lists and exposed-area controls for Figs. 6(c–e), S12(b) and S13.
 
 ### Geometry and tight-binding calculations
 

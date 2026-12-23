@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from graphene_distances import DATA, FIG, HA, OUT, inventory, table
 from graphene_ids import label
+from matplotlib.colors import LogNorm
 from scipy.special import ndtr
 from scipy.stats import rankdata
 
@@ -192,8 +193,9 @@ def summarize(name, keys, t, rank):
     return rows
 
 
-def figures(keys, triples, ranks, refs):
-    """Direct comparison at 2.20 Angstrom, then the full separation survey."""
+def figures(spectra, triples, ranks, refs, whole):
+    """Show the spacing maps and reference correction, then their controls."""
+    keys = list(spectra)
     FIG.mkdir(exist_ok=True)
     plt.rcParams.update(
         {
@@ -204,14 +206,36 @@ def figures(keys, triples, ranks, refs):
         }
     )
     names = ("cell", "area", "sheet")
-    labels = ["Whole cell", "Area only", "Sheet correction"]
+    labels = ["Whole cell", "Area only", "Corrected"]
     ix = [keys.index(k) for k in (gl.TRIO[1], gl.TRIO[0], gl.TRIO[2])]
     ticks = [f"({a}, {b}, {c})" for a, b, c in triples]
-    fig, axes = plt.subplots(
-        1, 4, figsize=(7.1, 3.55), gridspec_kw={"width_ratios": [1, 1, 1, 1.8]}
+    fig = plt.figure(figsize=(7.1, 4.12))
+    maps = fig.add_gridspec(
+        2, 1, left=0.092, right=0.405, bottom=0.24, top=0.93, hspace=0.30
     )
-    fig.subplots_adjust(left=0.116, right=0.985, bottom=0.22, top=0.93, wspace=0.31)
-    for i, (name, ax) in enumerate(zip(names, axes)):
+    for i, key in enumerate(gl.PAIRS[0]):
+        ax = fig.add_subplot(maps[i])
+        image = gl.spacing_map(ax, spectra[key], (-0.080, 0.002), 160, LogNorm(0.5, 100))
+        gl.overlay(ax)
+        ax.set_title(f"({'ab'[i]})  {key[0]} × {key[0]} SZV, 3.00 Å", loc="left")
+        if not i:
+            ax.set(xlabel="", xticklabels=[])
+    bar = fig.colorbar(
+        image,
+        cax=fig.add_axes([0.092, 0.083, 0.313, 0.021]),
+        orientation="horizontal",
+        extend="both",
+        ticks=[0.5, 2, 10, 50, 100],
+    )
+    bar.ax.set_xticklabels(["0.5", "2", "10", "50", "100"])
+    bar.ax.tick_params(labelsize=7, pad=1)
+    bar.set_label("Spacing (meV)", labelpad=1)
+    grid = fig.add_gridspec(
+        1, 3, left=0.527, right=0.99, bottom=0.24, top=0.88, wspace=0.12
+    )
+    fig.text(0.758, 0.948, "Candidate fillings at 2.20 Å", ha="center", fontsize=8.5)
+    for i, name in enumerate(names):
+        ax = fig.add_subplot(grid[i])
         r = ranks[name][ix]
         mat = r[:, :, gl.ZERO].T
         image = ax.imshow(mat, aspect="auto", cmap="RdBu", vmin=0.25, vmax=0.75)
@@ -223,18 +247,32 @@ def figures(keys, triples, ranks, refs):
         for col in range(3):
             for c, w in (("white", 2.0), ("black", 0.9)):
                 ax.plot(col, mat[:, col].argmax(), "o", ms=5, mfc="none", mec=c, mew=w)
-        ax.set_title(f"({'abc'[i]}) {labels[i]}", fontsize=7.6, loc="left")
-        y = r.min(0).max(0)
+        ax.set_title(f"({'cde'[i]}) {labels[i]}", fontsize=7.1, loc="left")
+    bar = fig.colorbar(
+        image,
+        cax=fig.add_axes([0.527, 0.083, 0.463, 0.021]),
+        orientation="horizontal",
+        ticks=[0.3, 0.4, 0.5, 0.6, 0.7],
+    )
+    bar.ax.tick_params(labelsize=7, pad=1)
+    bar.set_label("Mean rank", labelpad=1)
+    fig.savefig(FIG / "graphene_fillings.pdf", metadata={"CreationDate": None}, dpi=400)
+    plt.close(fig)
+
+    fig, (left, ax) = plt.subplots(1, 2, figsize=(7.1, 2.5), layout="constrained")
+    gl.translated(left, keys, triples, whole)
+    for i, name in enumerate(names):
+        y = ranks[name][ix].min(0).max(0)
         color = (gl.RUST, "#797979", gl.BLUE)[i]
-        axes[-1].plot(
+        ax.plot(
             gl.SHIFTS, y, color=color, lw=1, ls=("-", "--", "-")[i], label=labels[i]
         )
-        axes[-1].plot(
+        ax.plot(
             0, y[gl.ZERO], "o", ms=4.5, mew=0.6, mec="white", color=color, zorder=4
         )
-    ax = axes[-1]
+    ax.set_title("(b)  2.20 Å, best common curve", loc="left")
     ax.set(
-        title="(d) Best common rank",
+        ylabel="Best common rank",
         xlabel=r"Shift in $\nu$ ($10^{-3}$)",
         xlim=(-21, 21),
         ylim=(0.36, 0.86),
@@ -242,15 +280,7 @@ def figures(keys, triples, ranks, refs):
     ax.axvline(0, color=".4", lw=0.7, ls=":", zorder=0)
     ax.legend(loc="upper left", frameon=False, fontsize=7.1)
     ax.grid(axis="y", color=".9", lw=0.5)
-    bar = fig.colorbar(
-        image,
-        cax=fig.add_axes([0.117, 0.089, 0.49, 0.022]),
-        orientation="horizontal",
-        ticks=[0.3, 0.4, 0.5, 0.6, 0.7],
-    )
-    bar.ax.tick_params(labelsize=7, pad=1)
-    bar.ax.set_xlabel("Mean rank", fontsize=7, labelpad=1)
-    fig.savefig(FIG / "graphene_sheet.pdf", metadata={"CreationDate": None}, dpi=350)
+    fig.savefig(FIG / "graphene_shifts.pdf", metadata={"CreationDate": None})
     plt.close(fig)
 
     fig, ax = plt.subplots(
@@ -410,7 +440,9 @@ def main():
     table("sheet_comparison", summary)
     table("sheet_series", detail)
     table("sheet_order", permutations)
-    figures(keys, triples[matched_ok.sum(0) >= 19], ranks, refs)
+    # Matching reduces the angle set, but all candidate curves survive.
+    assert (matched_ok.sum(0) >= 19).all()
+    figures(spectra, triples, ranks, refs, score(baseline[0], usable))
     print("Matched angular counts", matched_ok.sum(0))
     for row in summary:
         if row["group"] == "joint" or row["test"] in primary:
